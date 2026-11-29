@@ -1,3 +1,6 @@
+# Upcoming
+* Added EMI Infos for some blocks and items
+
 # 5.0.0.4-alpha
 * The config is now a server config. **`config/progressivebosses-common.toml` is no longer used, options must be set again in `config/progressivebosses/server.toml`**
   * Values are decided by the server and synced to clients, and can be overridden per world in `saves/<world>/serverconfig/`

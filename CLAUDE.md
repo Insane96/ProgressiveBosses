@@ -84,7 +84,15 @@ gradlew runClient   # launch game client
 gradlew runServer   # launch dedicated server (headless)
 ```
 
+## Mixins
+
+Use MixinExtras injectors (`@ModifyExpressionValue`, `@WrapOperation`, `@WrapWithCondition`, `@ModifyReturnValue`, `@Local`, ...) wherever possible instead of plain Mixin ones (`@Redirect`, `@ModifyVariable`, `@Inject` with `cancellable`, `@Overwrite`), as they're compatible with other mods' mixins on the same target.
+
 ## Website & Wiki
 
 The website source (if any) is in `D:\Programming\Web Creations\Website\insane96.eu` (git repository, remote `Insane96/Website`). This mod's page is in `projects\mods\<modid>\`, with one folder per Minecraft version.  
 The wiki source (if any) is in this repo's parent folder under `<mod_name>.wiki`.
+
+## Changelog
+
+Don't mention config option names in `changelog.md`: describe the change in gameplay terms only (e.g. "now get 2 sockets by default", not "`defaultSockets` config option").

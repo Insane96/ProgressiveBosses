@@ -39,5 +39,9 @@
     "advancement.progressivebosses.max_lvl_wither.title": "Ultimate Wither",
     "advancement.progressivebosses.max_lvl_wither.description": "Kill the strongest Wither",
     "advancement.progressivebosses.max_lvl_dragon.title": "Corrupted Dragon",
-    "advancement.progressivebosses.max_lvl_dragon.description": "Kill the strongest Dragon"
+    "advancement.progressivebosses.max_lvl_dragon.description": "Kill the strongest Dragon",
+
+    "emi.info.progressivebosses.corrupted_soul_sand": "Put it in place of the middle Soul Sand when building a Wither to summon a stronger one. The higher the corruption level, the stronger the Wither: Armored Wither, then Summoner Wither, then Ultimate Wither.",
+    "emi.info.progressivebosses.corrupted_soul_sand.nether": "The Ultimate Wither can only be summoned in the Nether.",
+    "emi.info.progressivebosses.corrupted_end_crystal": "Placed like an End Crystal. Respawning the Ender Dragon with four of them on the Exit Portal summons the Corrupted Ender Dragon, much stronger than the normal one. If even one of the four crystals is a normal End Crystal, a normal Ender Dragon comes back."
 }
