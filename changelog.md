@@ -1,5 +1,6 @@
 # Upcoming
 * Added EMI Infos for some blocks and items
+* Corrupted End Crystals are now crafted with a Dragon Egg surrounded by 4 End Crystals, giving 4 Corrupted End Crystals (previously 1 End Crystal and 1 Dragon Egg gave 1)
 * Respawning the Ender Dragon with a number of Corrupted End Crystals that doesn't match any Dragon level now fails and the crystals drop, instead of summoning a vanilla Dragon
 * Elder Guardians from trial spawners are no longer made stronger when another Elder Guardian dies nearby, and no longer make others stronger when they die
 * Fixed Elder Guardians made stronger by another one's death not dropping more experience

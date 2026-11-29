@@ -1,15 +1,20 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    {
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CEC",
+    " C "
+  ],
+  "key": {
+    "C": {
       "item": "minecraft:end_crystal"
     },
-    {
+    "E": {
       "item": "minecraft:dragon_egg"
     }
-  ],
+  },
   "result": {
     "id": "progressivebosses:corrupted_end_crystal",
-    "count": 1
+    "count": 4
   }
 }
