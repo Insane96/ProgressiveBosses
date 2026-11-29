@@ -1,0 +1,10 @@
+{
+    "type": "emi:info",
+    "stacks": [
+        "item:progressivebosses:corrupted_soul_sand"
+    ],
+    "text": [
+        "emi.info.progressivebosses.corrupted_soul_sand",
+        "emi.info.progressivebosses.corrupted_soul_sand.nether"
+    ]
+}

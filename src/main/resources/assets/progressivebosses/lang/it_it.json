@@ -29,5 +29,8 @@
   "advancement.progressivebosses.max_lvl_wither.title": "Wither finale",
   "advancement.progressivebosses.max_lvl_wither.description": "Uccidi il Wither + frt",
   "advancement.progressivebosses.max_lvl_dragon.title": "Drago corrotto",
-  "advancement.progressivebosses.max_lvl_dragon.description": "Uccidi il Drago + frt"
+  "advancement.progressivebosses.max_lvl_dragon.description": "Uccidi il Drago + frt",
+  "emi.info.progressivebosses.corrupted_soul_sand": "Mettila al posto della Sabbia delle anime centrale quando costruisci un Wither per evocarne uno più forte. Più alto è il livello di corruzione, più forte è il Wither: Wither corazzato, poi Wither evocatore, poi Wither finale.",
+  "emi.info.progressivebosses.corrupted_soul_sand.nether": "Il Wither finale si può evocare solo nel Nether.",
+  "emi.info.progressivebosses.corrupted_end_crystal": "Si piazza come un Cristallo dell'End. Rievocare l'Enderdrago con quattro di questi sul Portale di uscita evoca l'Enderdrago corrotto, molto più forte di quello normale. Se anche uno solo dei quattro cristalli è un Cristallo dell'End normale, torna un Enderdrago normale."
 }

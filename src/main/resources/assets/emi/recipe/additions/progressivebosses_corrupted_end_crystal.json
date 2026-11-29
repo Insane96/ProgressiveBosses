@@ -1,0 +1,9 @@
+{
+    "type": "emi:info",
+    "stacks": [
+        "item:progressivebosses:corrupted_end_crystal"
+    ],
+    "text": [
+        "emi.info.progressivebosses.corrupted_end_crystal"
+    ]
+}
