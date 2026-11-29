@@ -1,6 +1,7 @@
 package insane96mcp.progressivebosses.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import insane96mcp.insanelib.core.feature.Feature;
 import insane96mcp.progressivebosses.mixin.accessor.SpikeFeatureEndSpikeAccessor;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.dimension.end.EndDragonFight;
@@ -45,6 +47,28 @@ public class EndDragonFightMixin {
 	@Shadow private boolean dragonKilled;
 
 	@Shadow @Final private ServerBossEvent dragonEvent;
+
+	/// If the respawning crystals give a level that has no definition, the respawn fails and the crystals drop
+	@WrapWithCondition(method = "tryRespawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/end/EndDragonFight;respawnDragon(Ljava/util/List;)V"))
+	private boolean progressivebosses$preventUndefinedLevelRespawn(EndDragonFight instance, List<EndCrystal> crystals) {
+		if (!Feature.isEnabled(DragonFeature.class))
+			return true;
+		byte lvl = DragonFeature.getDragonLvl(crystals);
+		if (DragonFeature.getDragonDefinition(lvl).isPresent())
+			return true;
+
+		LogHelper.warn("No Dragon Definition for level %s, the respawning crystals have been dropped", lvl);
+		for (EndCrystal crystal : crystals) {
+			//Skip the invulnerable crystals spawned by the mod
+			if (crystal.isInvulnerable())
+				continue;
+			ItemEntity itemEntity = new ItemEntity(this.level, crystal.getX(), crystal.getY(), crystal.getZ(), crystal.getPickResult(), 0d, 0d, 0d);
+			itemEntity.setDefaultPickUpDelay();
+			this.level.addFreshEntity(itemEntity);
+			crystal.discard();
+		}
+		return false;
+	}
 
 	@Inject(method = "respawnDragon", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/dimension/end/EndDragonFight;respawnCrystals:Ljava/util/List;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
 	private void progressivebosses$setupStrongerDragonRespawn(List<EndCrystal> respawnCrystals, CallbackInfo callback) {
