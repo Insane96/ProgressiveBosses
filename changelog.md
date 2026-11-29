@@ -1,5 +1,8 @@
 # Upcoming
 * Added EMI Infos for some blocks and items
+* Respawning the Ender Dragon with a number of Corrupted End Crystals that doesn't match any Dragon level now fails and the crystals drop, instead of summoning a vanilla Dragon
+* Elder Guardians from trial spawners are no longer made stronger when another Elder Guardian dies nearby, and no longer make others stronger when they die
+* Fixed Elder Guardians made stronger by another one's death not dropping more experience
 
 # 5.0.0.4-alpha
 * The config is now a server config. **`config/progressivebosses-common.toml` is no longer used, options must be set again in `config/progressivebosses/server.toml`**

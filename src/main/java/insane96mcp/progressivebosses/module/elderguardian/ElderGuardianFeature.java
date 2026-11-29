@@ -147,10 +147,11 @@ public class ElderGuardianFeature extends Feature {
 	@SubscribeEvent
 	public void onElderGuardianDeath(LivingDeathEvent event) {
 		if (!this.isEnabled()
-				|| !(event.getEntity() instanceof ElderGuardian elderGuardian))
+				|| !(event.getEntity() instanceof ElderGuardian elderGuardian)
+				|| isFromSpawner(elderGuardian))
 			return;
 
-		List<Entity> elderGuardiansNearby = elderGuardian.level().getEntities(elderGuardian, elderGuardian.getBoundingBox().inflate(64d), entity -> entity instanceof ElderGuardian);
+		List<Entity> elderGuardiansNearby = elderGuardian.level().getEntities(elderGuardian, elderGuardian.getBoundingBox().inflate(64d), entity -> entity instanceof ElderGuardian nearby && !isFromSpawner(nearby));
 		if (elderGuardiansNearby.isEmpty())
 			return;
 
@@ -160,8 +161,14 @@ public class ElderGuardianFeature extends Feature {
 		for (Entity elderGuardianNearby : elderGuardiansNearby) {
 			ModNBTData.put(elderGuardianNearby, LEVEL, newLvl);
 			updateHealth((ElderGuardian) elderGuardianNearby);
-			updateExperienceDropped(elderGuardian);
+			updateExperienceDropped((ElderGuardian) elderGuardianNearby);
 		}
+	}
+
+	/// Elder Guardians from (trial) spawners are not part of the progression
+	public static boolean isFromSpawner(ElderGuardian elderGuardian) {
+		return elderGuardian.getSpawnType() == MobSpawnType.SPAWNER
+				|| elderGuardian.getSpawnType() == MobSpawnType.TRIAL_SPAWNER;
 	}
 
     public static byte getGuardianLvl(ElderGuardian elderGuardian) {
@@ -173,7 +180,7 @@ public class ElderGuardianFeature extends Feature {
 		if (event.getLevel().isClientSide
 				|| !this.isEnabled()
 				|| !(event.getEntity() instanceof ElderGuardian elderGuardian)
-                || elderGuardian.getSpawnType() == MobSpawnType.SPAWNER)
+                || isFromSpawner(elderGuardian))
 			return;
 
 		if (ModNBTData.contains(elderGuardian, LEVEL))
