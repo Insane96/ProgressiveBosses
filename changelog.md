@@ -1,4 +1,4 @@
-# Upcoming
+# 5.0.1.0-alpha
 * Added EMI Infos for some blocks and items
 * Corrupted End Crystals are now crafted with a Dragon Egg surrounded by 4 End Crystals, giving 4 Corrupted End Crystals (previously 1 End Crystal and 1 Dragon Egg gave 1)
 * Respawning the Ender Dragon with a number of Corrupted End Crystals that doesn't match any Dragon level now fails and the crystals drop, instead of summoning a vanilla Dragon
