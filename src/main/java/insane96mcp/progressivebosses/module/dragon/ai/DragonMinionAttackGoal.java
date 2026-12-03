@@ -55,7 +55,7 @@ public class DragonMinionAttackGoal extends Goal {
                 this.attackTime = 5;
                 ShulkerBullet bullet = new ShulkerBullet(shulker.level(), shulker, livingentity, shulker.getAttachFace().getAxis());
                 shulker.level().addFreshEntity(bullet);
-                shulker.playSound(SoundEvents.SHULKER_SHOOT, 2.0F, (shulker.level().random.nextFloat() - shulker.level().random.nextFloat()) * 0.2F + 1.0F);
+                shulker.playSound(SoundEvents.SHULKER_SHOOT, 2.0F, (shulker.getRandom().nextFloat() - shulker.getRandom().nextFloat()) * 0.2F + 1.0F);
                 if (--this.toShoot == 0) {
                     this.attackTime = this.cooldown;
                     this.toShoot = TO_SHOOT;

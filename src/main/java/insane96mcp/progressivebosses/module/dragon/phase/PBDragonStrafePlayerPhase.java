@@ -1,7 +1,6 @@
 package insane96mcp.progressivebosses.module.dragon.phase;
 
 import com.mojang.logging.LogUtils;
-import insane96mcp.progressivebosses.duck.IAccelerationPowerSync;
 import insane96mcp.progressivebosses.mixin.accessor.EnderDragonPhaseAccessor;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.module.dragon.data.AcidballComponent;
@@ -9,13 +8,14 @@ import insane96mcp.progressivebosses.module.dragon.data.DragonDefinition;
 import insane96mcp.progressivebosses.module.dragon.data.PhaseChanger;
 import insane96mcp.progressivebosses.module.dragon.data.StrafePlayerComponent;
 import net.minecraft.core.Vec3i;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.DragonFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -46,7 +46,7 @@ public class PBDragonStrafePlayerPhase extends AbstractDragonPhaseInstance {
      * Gives the phase a chance to update its status.
      * Called by dragon's onLivingUpdate. Only used when !worldObj.isRemote.
      */
-    public void doServerTick() {
+    public void doServerTick(ServerLevel level) {
         DragonDefinition definition = DragonFeature.getDragonDefinition(this.dragon).orElse(null);
         if (definition == null)
             return;
@@ -113,15 +113,14 @@ public class PBDragonStrafePlayerPhase extends AbstractDragonPhaseInstance {
         DragonFireball dragonfireball = new DragonFireball(this.dragon.level(), this.dragon, power);
         //The constructor normalizes the power vector down to accelerationPower (0.1), so the speed
         //multiplier has to be applied to accelerationPower (per-tick acceleration) and the initial
-        //velocity after construction, otherwise it gets discarded. accelerationPower is set through the
-        //sync interface so it lands in the spawn packet (vanilla no longer networks it), keeping the
-        //client-side speed correct from the first tick instead of snapping a few ticks later.
+        //velocity after construction, otherwise it gets discarded. accelerationPower is sent to the
+        //clients in ProgressiveBosses#syncAccelerationPower.
         if (component != null && component.speedMultiplier != null) {
             float speedMultiplier = component.speedMultiplier.getValue(this.dragon);
-            ((IAccelerationPowerSync) dragonfireball).progressivebosses$setAccelerationPower(dragonfireball.accelerationPower * speedMultiplier);
+            dragonfireball.accelerationPower *= speedMultiplier;
             dragonfireball.setDeltaMovement(dragonfireball.getDeltaMovement().scale(speedMultiplier));
         }
-        dragonfireball.moveTo(headXOffset, headYOffset, headZOffset, 0.0F, 0.0F);
+        dragonfireball.snapTo(headXOffset, headYOffset, headZOffset, 0.0F, 0.0F);
         this.dragon.level().addFreshEntity(dragonfireball);
     }
 
@@ -140,7 +139,7 @@ public class PBDragonStrafePlayerPhase extends AbstractDragonPhaseInstance {
                 --newNode;
             }
 
-            if (this.dragon.getDragonFight() != null && this.dragon.getDragonFight().getCrystalsAlive() > 0) {
+            if (this.dragon.getDragonFight() != null && this.dragon.getDragonFight().aliveCrystals() > 0) {
                 newNode %= 12;
                 if (newNode < 0) {
                     newNode += 12;

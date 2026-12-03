@@ -2,7 +2,7 @@ package insane96mcp.progressivebosses.module;
 
 import insane96mcp.insanelib.core.feature.Module;
 import insane96mcp.progressivebosses.ProgressiveBosses;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.config.ModConfig;
 
@@ -18,6 +18,6 @@ public class PBModules {
 	}
 
 	public static void create(String id, String name, IEventBus eventBus) {
-		Module.Builder.create(ResourceLocation.parse(id), name, ModConfig.Type.SERVER, eventBus).build();
+		Module.Builder.create(Identifier.parse(id), name, ModConfig.Type.SERVER, eventBus).build();
 	}
 }

@@ -4,15 +4,13 @@ import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import insane96mcp.progressivebosses.setup.PBLoot;
 import insane96mcp.progressivebosses.utils.LvlHelper;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
@@ -45,19 +43,19 @@ public class SetCountPerLvl extends LootItemConditionalFunction {
     }
 
     @Override
-    public LootItemFunctionType<SetCountPerLvl> getType() {
-        return PBLoot.SET_COUNT_PER_LVL.get();
+    public MapCodec<SetCountPerLvl> codec() {
+        return CODEC;
     }
 
     @Override
-    public Set<LootContextParam<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getReferencedContextParams() {
         return ImmutableSet.of(LootContextParams.THIS_ENTITY);
     }
 
     // Rolls are equal to the current difficulty + difficulty_modifier
     @Override
     public ItemStack run(ItemStack itemStack, LootContext lootContext) {
-        Entity entity = lootContext.getParam(LootContextParams.THIS_ENTITY);
+        Entity entity = lootContext.getParameter(LootContextParams.THIS_ENTITY);
 
         if (!(entity instanceof Mob mob))
             return itemStack;

@@ -6,12 +6,8 @@
     "P  "
   ],
   "key": {
-    "S": {
-      "item": "progressivebosses:elder_guardian_spike"
-    },
-    "P": {
-      "item": "minecraft:prismarine_shard"
-    }
+    "S": "progressivebosses:elder_guardian_spike",
+    "P": "minecraft:prismarine_shard"
   },
   "result": {
     "id": "minecraft:trident",

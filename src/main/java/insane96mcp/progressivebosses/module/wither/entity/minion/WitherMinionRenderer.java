@@ -2,36 +2,31 @@ package insane96mcp.progressivebosses.module.wither.entity.minion;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import insane96mcp.progressivebosses.ProgressiveBosses;
-import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.AbstractSkeletonRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
+import net.minecraft.resources.Identifier;
 
-@OnlyIn(Dist.CLIENT)
-public class WitherMinionRenderer extends HumanoidMobRenderer<WitherMinion, WitherMinionModel<WitherMinion>> {
-	private static final ResourceLocation MINION_TEXTURES = ProgressiveBosses.id("textures/entity/wither_minion.png");
+public class WitherMinionRenderer extends AbstractSkeletonRenderer<WitherMinion, SkeletonRenderState> {
+	private static final Identifier MINION_TEXTURES = ProgressiveBosses.id("textures/entity/wither_minion.png");
 
 	public WitherMinionRenderer(EntityRendererProvider.Context context) {
-		this(context, ModelLayers.SKELETON, ModelLayers.SKELETON_INNER_ARMOR, ModelLayers.SKELETON_OUTER_ARMOR);
+		super(context, ModelLayers.SKELETON, ModelLayers.SKELETON_ARMOR);
 	}
 
-	public WitherMinionRenderer(EntityRendererProvider.Context context, ModelLayerLocation model, ModelLayerLocation innerModel, ModelLayerLocation outerModel) {
-		super(context, new WitherMinionModel<>(context.bakeLayer(model)), 0.5F);
-		this.addLayer(new HumanoidArmorLayer<>(this, new WitherMinionModel<>(context.bakeLayer(innerModel)), new WitherMinionModel<>(context.bakeLayer(outerModel)), context.getModelManager()));
+	@Override
+	public SkeletonRenderState createRenderState() {
+		return new SkeletonRenderState();
 	}
 
-	/**
-	 * Returns the location of an entity's texture.
-	 */
-	public ResourceLocation getTextureLocation(WitherMinion entity) {
+	@Override
+	public Identifier getTextureLocation(SkeletonRenderState state) {
 		return MINION_TEXTURES;
 	}
 
-	protected void scale(WitherMinion entitylivingbaseIn, PoseStack matrixStackIn, float partialTickTime) {
-		matrixStackIn.scale(0.75f, 0.75f, 0.75f);
+	@Override
+	protected void scale(SkeletonRenderState state, PoseStack poseStack) {
+		poseStack.scale(0.75f, 0.75f, 0.75f);
 	}
 }

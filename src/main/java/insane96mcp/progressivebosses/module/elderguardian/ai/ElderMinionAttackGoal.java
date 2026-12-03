@@ -1,6 +1,7 @@
 package insane96mcp.progressivebosses.module.elderguardian.ai;
 
 import insane96mcp.progressivebosses.mixin.accessor.GuardianAccessor;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -44,7 +45,7 @@ public class ElderMinionAttackGoal extends Goal {
 		this.attackTime = -10;
 		this.guardian.getNavigation().stop();
 		this.guardian.getLookControl().setLookAt(this.guardian.getTarget(), 90.0F, 90.0F);
-		this.guardian.hasImpulse = true;
+		this.guardian.needsSync = true;
 	}
 
 	/**
@@ -78,8 +79,9 @@ public class ElderMinionAttackGoal extends Goal {
 				f += 2.0F;
 			}
 
-			livingentity.hurt(livingentity.damageSources().indirectMagic(this.guardian, this.guardian), f);
-			livingentity.hurt(livingentity.damageSources().mobAttack(this.guardian), (float)this.guardian.getAttributeValue(Attributes.ATTACK_DAMAGE));
+			ServerLevel level = getServerLevel(this.guardian);
+			livingentity.hurtServer(level, livingentity.damageSources().indirectMagic(this.guardian, this.guardian), f);
+			livingentity.hurtServer(level, livingentity.damageSources().mobAttack(this.guardian), (float)this.guardian.getAttributeValue(Attributes.ATTACK_DAMAGE));
 			this.guardian.setTarget(null);
 		}
 

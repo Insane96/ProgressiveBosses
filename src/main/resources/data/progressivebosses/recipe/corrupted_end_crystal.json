@@ -6,12 +6,8 @@
     " C "
   ],
   "key": {
-    "C": {
-      "item": "minecraft:end_crystal"
-    },
-    "E": {
-      "item": "minecraft:dragon_egg"
-    }
+    "C": "minecraft:end_crystal",
+    "E": "minecraft:dragon_egg"
   },
   "result": {
     "id": "progressivebosses:corrupted_end_crystal",

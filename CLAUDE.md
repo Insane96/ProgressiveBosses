@@ -1,16 +1,22 @@
-# ProgressiveBosses — 1.21.1
+# ProgressiveBosses — 26.1.2
 
 NeoForge mod that allows to summon stronger versions of the Wither and Ender Dragon, plus makes the Elder Guardian fights slightly harder. Three modules: Ender Dragon, Wither, Elder Guardian.
 
-**Status**: Fully ported from 1.20.1 (`C:\Users\delvi\source\repos\Insane96\ProgressiveBosses_1.20.1`); all three modules (Ender Dragon, Wither, Elder Guardian) are implemented. Now in playtesting/bugfixing.
+**Status**: Ported from 1.21.1 (branch `1.21.1`, still maintained: fixes valid for both versions should be ported to the other branch too). All three modules (Ender Dragon, Wither, Elder Guardian) are implemented. Now in playtesting/bugfixing.
 
 ## Key facts
 
-- **Loader**: NeoForge (was MinecraftForge in 1.20.1)
-- **Java**: 21
-- **InsaneLib**: custom library by the same author; jar on Modrinth — check `gradle.properties` for version, code in `C:\Users\delvi\source\repos\InsaneLib`
-- **MixinExtras**: 0.5.3 (jarJar'd)
+- **Loader**: NeoForge — check `neo_version` in `gradle.properties`
+- **Java**: 25
+- **Mappings**: official names, no Parchment (Minecraft isn't obfuscated anymore and has parameter names)
+- **InsaneLib**: custom library by the same author; jar on Modrinth — check `gradle.properties` for version, code in the `InsaneLib` repo in this repo's parent folder
+- **3D Area Effect Clouds**: required dependency by the same author — check `gradle.properties` for version, code in the `3DAreaEffectClouds` repo in this repo's parent folder
+- **MixinExtras**: bundled with NeoForge
 - **Mixin config**: `src/main/resources/progressivebosses.mixins.json` (NeoForge embeds Mixin — no Gradle plugin needed)
+
+## Minecraft/NeoForge Sources
+
+The decompiled Java sources for Minecraft/NeoForge are already extracted to `C:\Users\delvi\.gradle\mc-sources\26.1.2-neoforge\` (also `1.21.1-neoforge` and `1.20.1-forge`), with the normal package layout, e.g. `net/minecraft/world/entity/LivingEntity.java`.
 
 ## Project layout
 
@@ -24,13 +30,14 @@ src/main/java/insane96mcp/progressivebosses/
     wither/                       — Wither module: custom PBWither entity/renderer, minions, corrupted soul sand,
                                      fixed-field stat classes (WitherStats etc.)
     elderguardian/                — Elder Guardian module: fixed-field stat class (ElderGuardianStats)
-  mixin/                          — ~22 core mixins + accessor/ + client/ subpackages (see mixins.json)
+  mixin/                          — ~20 core mixins + accessor/ + client/ subpackages (see mixins.json)
   loot/                           — custom loot conditions/functions (LvlCondition, RandomChanceWithLvlCondition, SetCountPerLvl)
   network/                        — CustomPacketPayload records (BeginBlastAttackPhase, SyncDragonAnger)
-  setup/                          — DeferredRegister holders (PBBlocks, PBEntities, PBItems, PBLoot, ClientSetup, Strings)
-  data/, event/, commands/, duck/, utils/
+  setup/                          — DeferredRegister holders (PBBlocks, PBEntities, PBItems, PBLoot, ClientSetup)
+  data/, event/, commands/, utils/
 src/main/resources/
   progressivebosses.mixins.json   — mixin registry (fully populated)
+  assets/progressivebosses/items/ — item model definitions (every item needs one)
   data/progressivebosses/         — dragon/wither/elder_guardian level-definition datapacks, loot tables, recipes, tags
   integrated_packs/               — compat packs for other mods (e.g. endergetic_integration)
 ```
@@ -41,14 +48,14 @@ Note: the Wither and Elder Guardian modules use fixed-field stat classes, NOT th
 
 ### Module/Feature system
 
-The 1.21.1 insanelib does use `@LoadFeature`. Modules are created via `Module.Builder.create(...)` in `PBModules.java`. Features register their own event listeners by receiving the `IEventBus` at construction.
+InsaneLib does use `@LoadFeature`. Modules are created via `Module.Builder.create(...)` in `PBModules.java`. Features register their own event listeners by receiving the `IEventBus` at construction.
 
 ### ModNBTData
 
-**Always use `ModNBTData` for per-entity persistent storage** — never call `entity.getPersistentData().getX(...)` directly. Keys are `ResourceLocation` constants (usually created with `this.createDataKey("name")` on the Feature, or `ProgressiveBosses.id("name")`).
+**Always use `ModNBTData` for per-entity persistent storage** — never call `entity.getPersistentData().getX(...)` directly. Keys are `Identifier` constants (usually created with `this.createDataKey("name")` on the Feature, or `ProgressiveBosses.id("name")`).
 
 ```java
-private static ResourceLocation MY_KEY; // set in Feature.init()
+private static Identifier MY_KEY; // set in Feature.init()
 MY_KEY = this.createDataKey("my_key");
 
 // Write
@@ -59,23 +66,20 @@ float v = ModNBTData.get(entity, MY_KEY, Float.class);
 boolean has = ModNBTData.contains(entity, MY_KEY);
 ```
 
-## NeoForge migration notes (vs 1.20.1)
+## Migration notes (vs 1.21.1)
 
-- **Events**: `net.minecraftforge.event.*` → `net.neoforged.neoforge.event.*`
-- **`@SubscribeEvent`**: now from `net.neoforged.bus.api.SubscribeEvent`
-- **`@OnlyIn`**: now from `net.neoforged.api.distmarker`
-- **`DeferredRegister`**: use `DeferredRegister.createItems(MOD_ID)` etc.; `RegistryObject` → `DeferredHolder` / `DeferredItem`
-- **`ForgeRegistries`**: → `BuiltInRegistries` for vanilla lookups
-- **`AttributeModifier`**: no longer takes UUID — takes `ResourceLocation` as identifier
-- **Network**: `SimpleChannel` is gone; use `CustomPacketPayload` records + `PayloadTypeRegistry`
-- **Custom events**: extend `net.neoforged.bus.api.Event` (not Forge's `LivingEvent`)
-- **Access Transformer**: uses deobfuscated (Parchment) names, not SRG (`f_xxxxx_`)
-- **Mixin `@Shadow` field names**: use Parchment names
-- **`@At(INVOKE)` targets in mixins**: method descriptors use deobfuscated names
+Useful when porting a change between the two branches. Primers: https://docs.neoforged.net/primer/docs/
 
-## 1.20.1 source reference
-
-The full 1.20.1 implementation is at `C:\Users\delvi\source\repos\Insane96\ProgressiveBosses_1.20.1`. When porting a file, open the 1.20.1 version as reference and adapt — don't copy blindly, all Forge-specific imports and patterns must be replaced.
+- **Names**: `ResourceLocation` → `Identifier`, `MobSpawnType` → `EntitySpawnReason` (now required by `EntityType.create`), `moveTo` → `snapTo`, `level.isClientSide` → `level.isClientSide()`, `level.random` → `level.getRandom()`
+- **Damage**: `hurt(source, amount)` → `hurtServer(ServerLevel, source, amount)`; many server-only methods (`doServerTick`, `customServerAiStep`, `kill`, `dropFromLootTable`, ...) now take the `ServerLevel`
+- **Save data**: `CompoundTag` → `ValueInput`/`ValueOutput` in entities and block entities
+- **Dragon fight**: `EndDragonFight` → `EnderDragonFight` (`portalLocation` → `exitPortalLocation`, `previouslyKilled` → `hasPreviouslyKilledDragon`), `DragonRespawnAnimation` → `DragonRespawnStage`, `SpikeFeature` → `EndSpikeFeature`. The respawn sequence is now saved and resumed when the world is reloaded, in 1.21.1 it's started again
+- **Explosions**: `Explosion` is now an interface, the logic is in `ServerExplosion`
+- **Rendering**: renderers extract a render state from the entity and then `submit` it. Extra data for vanilla entities goes through `RegisterRenderStateModifiersEvent` + a `ContextKey` (see `ClientSetup`)
+- **Synced data**: NeoForge throws if a mixin adds `SynchedEntityData` to a vanilla entity. Send a packet instead (e.g. `ProgressiveBosses#syncAccelerationPower`)
+- **`@OnlyIn`**: no longer strips anything, don't use it
+- **Loot tables**: `BuiltInLootTables.EMPTY` is gone, minions use the empty loot tables in `loot_table/entities/`
+- **Data formats**: recipe ingredients are plain strings (`"minecraft:stone"`, `"#minecraft:logs"`), advancement icons use `id`, the enchantments component has no `levels` wrapper, attribute ids have no `generic.` prefix
 
 ## Running the mod
 
@@ -83,6 +87,8 @@ The full 1.20.1 implementation is at `C:\Users\delvi\source\repos\Insane96\Progr
 gradlew runClient   # launch game client
 gradlew runServer   # launch dedicated server (headless)
 ```
+
+`run/` is shared between branches: worlds created in 1.21.1 are upgraded when opened from this branch, and can't be opened in 1.21.1 anymore.
 
 ## Mixins
 

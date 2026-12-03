@@ -64,13 +64,13 @@
         "above_half_health": [
             {
                 "id": "progressivebosses:wither_armor",
-                "attribute": "minecraft:generic.armor",
+                "attribute": "minecraft:armor",
                 "amount": 20,
                 "operation": "add_value"
             },
             {
                 "id": "progressivebosses:wither_armor_toughness",
-                "attribute": "minecraft:generic.armor_toughness",
+                "attribute": "minecraft:armor_toughness",
                 "amount": 8,
                 "operation": "add_value"
             }
@@ -78,13 +78,13 @@
         "below_half_health": [
             {
                 "id": "progressivebosses:wither_armor",
-                "attribute": "minecraft:generic.armor",
+                "attribute": "minecraft:armor",
                 "amount": 24,
                 "operation": "add_value"
             },
             {
                 "id": "progressivebosses:wither_armor_toughness",
-                "attribute": "minecraft:generic.armor_toughness",
+                "attribute": "minecraft:armor_toughness",
                 "amount": 12,
                 "operation": "add_value"
             }

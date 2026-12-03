@@ -9,6 +9,6 @@ public class WitherNearestAttackableTargetGoal<T extends LivingEntity> extends I
     public WitherNearestAttackableTargetGoal(Mob goalOwnerIn, Class<T> targetClassIn, boolean ignoreLineOfSight) {
         super(goalOwnerIn, targetClassIn, false, false, PBWither.NO_UNDEAD_SELECTOR);
         if (ignoreLineOfSight)
-            this.targetEntitySelector = TargetingConditions.forCombat().ignoreLineOfSight().range(48d).selector(PBWither.NO_UNDEAD_SELECTOR);
+            this.targetEntitySelector = TargetingConditions.forCombat().ignoreLineOfSight().range(48d).selector((livingEntity, level) -> PBWither.NO_UNDEAD_SELECTOR.test(livingEntity));
     }
 }

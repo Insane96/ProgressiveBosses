@@ -13,7 +13,8 @@ import insane96mcp.progressivebosses.setup.PBEntities;
 import insane96mcp.progressivebosses.utils.LogHelper;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.EntityTypeTags;
@@ -31,7 +32,7 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
-import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +41,8 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 
@@ -49,11 +52,11 @@ import java.util.function.Predicate;
 
 public class WitherMinion extends AbstractSkeleton {
 
-	public static final ResourceLocation MOVEMENT_SPEED_BONUS_ID = ProgressiveBosses.id("wither_minion_movement_speed_bonus");
+	public static final Identifier MOVEMENT_SPEED_BONUS_ID = ProgressiveBosses.id("wither_minion_movement_speed_bonus");
 
 	protected final RangedMinionAttackGoal minionBowGoal = new RangedMinionAttackGoal(this, 1.0D, 40, 15.0F);
 
-	private static final Predicate<LivingEntity> NOT_UNDEAD = livingEntity -> livingEntity != null && !livingEntity.getType().is(EntityTypeTags.WITHER_FRIENDS) && livingEntity.attackable();
+	private static final Predicate<LivingEntity> NOT_UNDEAD = livingEntity -> livingEntity != null && !livingEntity.is(EntityTypeTags.WITHER_FRIENDS) && livingEntity.attackable();
 
 	WitherMinionStats stats;
 	int lvl;
@@ -73,8 +76,8 @@ public class WitherMinion extends AbstractSkeleton {
 	}
 
 	@Nullable
-	public static WitherMinion create(Level level, Vec3 pos, PBWither wither, int lvl, boolean isPowered) {
-		WitherMinion minion = PBEntities.WITHER_MINION.get().create(level);
+	public static WitherMinion create(Level level, Vec3 pos, @Nullable PBWither wither, int lvl, boolean isPowered) {
+		WitherMinion minion = PBEntities.WITHER_MINION.get().create(level, EntitySpawnReason.MOB_SUMMONED);
 		if (minion == null)
 			return null;
 		CompoundTag minionTags = minion.getPersistentData();
@@ -83,7 +86,10 @@ public class WitherMinion extends AbstractSkeleton {
 		minion.setPos(pos);
 		minion.summonedByPoweredWither = isPowered;
 		minion.setLvl(lvl);
-		minion.setDropChance(EquipmentSlot.MAINHAND, -2f);
+		//This level has no minions
+		if (minion.stats == null)
+			return null;
+		minion.setDropChance(EquipmentSlot.MAINHAND, 0f);
 		minion.setCanPickUpLoot(false);
 		minion.setPersistenceRequired();
 		minion.owner = wither;
@@ -99,21 +105,23 @@ public class WitherMinion extends AbstractSkeleton {
 		return minion;
 	}
 
-	public void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("lvl", this.getLvl());
+	@Override
+	public void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("lvl", this.getLvl());
 	}
 
 	/**
 	 * (abstract) Protected helper method to read subclass entity data from NBT.
 	 */
-	public void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		this.setLvl(tag.getInt("lvl"));
+	@Override
+	public void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.setLvl(input.getIntOr("lvl", 0));
 	}
 
 	private void setEquipment() {
-		this.setDropChance(EquipmentSlot.MAINHAND, -2f);
+		this.setDropChance(EquipmentSlot.MAINHAND, 0f);
 
 		float bowChance = this.stats.bowChance.getValue(this.summonedByPoweredWither);
 		ItemStack item;
@@ -176,7 +184,7 @@ public class WitherMinion extends AbstractSkeleton {
 
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this, PBWither.class, WitherBoss.class, WitherMinion.class));
 		this.targetSelector.addGoal(2, new ILNearestAttackableTargetGoal<>(this, Player.class, true).setIgnoreLineOfSight());
-		this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, 0, false, false, NOT_UNDEAD));
+		this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, 0, false, false, (livingEntity, level) -> NOT_UNDEAD.test(livingEntity)));
 	}
 
 	protected SoundEvent getAmbientSound() {
@@ -191,9 +199,7 @@ public class WitherMinion extends AbstractSkeleton {
 		return SoundEvents.WITHER_SKELETON_DEATH;
 	}
 
-	protected float getStandingEyeHeight(Pose poseIn, EntityDimensions sizeIn) {
-		return 1.3F;
-	}
+
 
 	/**
 	 * Gets the pitch of living sounds in living entities.
@@ -203,7 +209,7 @@ public class WitherMinion extends AbstractSkeleton {
 	}
 
 	@Nullable
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
 		SpawnGroupData spawnGroupData = super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
 		this.reassessWeaponGoal();
 		return spawnGroupData;
@@ -217,7 +223,7 @@ public class WitherMinion extends AbstractSkeleton {
 	}
 
 	private void reassesMinionWeapon() {
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			AbstractSkeletonAccessor accessor = (AbstractSkeletonAccessor) (Object) this;
 			this.goalSelector.removeGoal(accessor.getMeleeGoal());
 			this.goalSelector.removeGoal(accessor.getBowGoal());
@@ -232,8 +238,9 @@ public class WitherMinion extends AbstractSkeleton {
 		}
 	}
 
-	public boolean doHurtTarget(Entity entityIn) {
-		if (!super.doHurtTarget(entityIn)) {
+	@Override
+	public boolean doHurtTarget(ServerLevel level, Entity entityIn) {
+		if (!super.doHurtTarget(level, entityIn)) {
 			return false;
 		} else {
 			if (entityIn instanceof LivingEntity) {
@@ -249,18 +256,19 @@ public class WitherMinion extends AbstractSkeleton {
 		return this.owner;
 	}
 
-	public void actuallyHurt(DamageSource source, float amount) {
+	@Override
+	public void actuallyHurt(ServerLevel level, DamageSource source, float amount) {
 		if (source.is(DamageTypes.FALL))
 			return;
 		if (source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC))
 			amount *= 1.5f;
 		if (source.getDirectEntity() != null && source.getDirectEntity().getType() == PBEntities.WITHER_SKULL.get())
 			amount *= 2;
-		super.actuallyHurt(source, amount);
+		super.actuallyHurt(level, source, amount);
 	}
 
 	public boolean canBeAffected(MobEffectInstance potioneffectIn) {
-		return potioneffectIn.getEffect() != MobEffects.WITHER && super.canBeAffected(potioneffectIn);
+		return !potioneffectIn.is(MobEffects.WITHER) && super.canBeAffected(potioneffectIn);
 	}
 
 	//Do not generate Wither Roses

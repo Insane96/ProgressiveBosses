@@ -5,14 +5,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.module.elderguardian.ElderGuardianFeature;
 import insane96mcp.progressivebosses.module.wither.entity.PBWither;
-import insane96mcp.progressivebosses.setup.PBLoot;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.level.storage.loot.IntRange;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 
 public class LvlCondition implements LootItemCondition {
 
@@ -32,13 +30,13 @@ public class LvlCondition implements LootItemCondition {
     }
 
     @Override
-    public LootItemConditionType getType() {
-        return PBLoot.LVL.get();
+    public MapCodec<LvlCondition> codec() {
+        return CODEC;
     }
 
     @Override
     public boolean test(LootContext lootContext) {
-        Entity entity = lootContext.getParamOrNull(this.entityTarget.getParam());
+        Entity entity = lootContext.getOptionalParameter(this.entityTarget.contextParam());
         int lvl = -1;
         if (entity instanceof PBWither wither)
             lvl = wither.getLvl();

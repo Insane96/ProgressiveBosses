@@ -1,7 +1,7 @@
 {
     "display": {
         "icon": {
-            "item": "progressivebosses:corrupted_end_crystal"
+            "id": "progressivebosses:corrupted_end_crystal"
         },
         "title": {
             "translate": "advancement.progressivebosses.max_lvl_dragon.title"

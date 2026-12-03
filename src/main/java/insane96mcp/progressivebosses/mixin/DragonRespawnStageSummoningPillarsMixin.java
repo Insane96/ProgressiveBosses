@@ -7,9 +7,10 @@ import insane96mcp.progressivebosses.module.dragon.data.SpikesComponent;
 import insane96mcp.progressivebosses.setup.PBEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
-import net.minecraft.world.level.dimension.end.EndDragonFight;
-import net.minecraft.world.level.levelgen.feature.SpikeFeature;
+import net.minecraft.world.level.dimension.end.EnderDragonFight;
+import net.minecraft.world.level.levelgen.feature.EndSpikeFeature;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,10 +18,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(targets = "net/minecraft/world/level/dimension/end/DragonRespawnAnimation$3")
-public class DragonRespawnAnimationSummoningPillarsMixin {
+@Mixin(targets = "net/minecraft/world/level/dimension/end/DragonRespawnStage$3")
+public class DragonRespawnStageSummoningPillarsMixin {
     @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/feature/Feature;place(Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)Z", shift = At.Shift.AFTER))
-    public void progressivebosses$corruptSpikeCrystal(ServerLevel serverLevel, EndDragonFight endDragonFight, List<EndCrystal> crystals, int respawningTicks, BlockPos pos, CallbackInfo ci, @Local SpikeFeature.EndSpike endSpike) {
+    public void progressivebosses$corruptSpikeCrystal(ServerLevel serverLevel, EnderDragonFight endDragonFight, List<EndCrystal> crystals, int respawningTicks, CallbackInfo ci, @Local EndSpikeFeature.EndSpike endSpike) {
         float chance = DragonFeature.getDragonDefinition(DragonFeature.dragonLvl)
                 .flatMap(dragonDefinition -> dragonDefinition.getComponent(SpikesComponent.class))
                 .map(spikesComponent -> spikesComponent.corruptedChance)
@@ -32,7 +33,7 @@ public class DragonRespawnAnimationSummoningPillarsMixin {
                 .stream().findFirst().orElse(null);
         if (crystal == null)
             return;
-        CorruptedEndCrystal corruptedEndCrystal = PBEntities.CORRUPTED_END_CRYSTAL.get().create(serverLevel);
+        CorruptedEndCrystal corruptedEndCrystal = PBEntities.CORRUPTED_END_CRYSTAL.get().create(serverLevel, EntitySpawnReason.TRIGGERED);
         corruptedEndCrystal.setShowBottom(crystal.showsBottom());
         corruptedEndCrystal.setPos(crystal.position());
         corruptedEndCrystal.setBeamTarget(crystal.getBeamTarget());

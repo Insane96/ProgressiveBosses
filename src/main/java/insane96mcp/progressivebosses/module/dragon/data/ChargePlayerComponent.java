@@ -7,7 +7,7 @@ import insane96mcp.progressivebosses.ProgressiveBosses;
 import insane96mcp.progressivebosses.event.DragonPhaseEvent;
 import insane96mcp.progressivebosses.event.PBEventFactory;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance;
@@ -22,7 +22,7 @@ public class ChargePlayerComponent implements DragonComponent, PhaseChanger {
 
     private static final int RANGE = 96;
 
-    static final ResourceLocation FORCE_CHARGE_TAG = ProgressiveBosses.id("force_charge");
+    static final Identifier FORCE_CHARGE_TAG = ProgressiveBosses.id("force_charge");
 
 
     public static boolean isForcedToCharge(EnderDragon dragon) {

@@ -1,47 +1,53 @@
 package insane96mcp.progressivebosses.module.wither.entity.skull;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.model.SkullModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.model.object.skull.SkullModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.WitherSkullRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import net.minecraft.resources.Identifier;
 
-public class PBWitherSkullRenderer extends EntityRenderer<PBWitherSkull> {
-    private static final ResourceLocation WITHER_INVULNERABLE_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_invulnerable.png");
-    private static final ResourceLocation WITHER_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither.png");
+public class PBWitherSkullRenderer extends EntityRenderer<PBWitherSkull, WitherSkullRenderState> {
+    private static final Identifier WITHER_INVULNERABLE_LOCATION = Identifier.withDefaultNamespace("textures/entity/wither/wither_invulnerable.png");
+    private static final Identifier WITHER_LOCATION = Identifier.withDefaultNamespace("textures/entity/wither/wither.png");
     private final SkullModel model;
-    public PBWitherSkullRenderer(EntityRendererProvider.Context pContext) {
-        super(pContext);
-        this.model = new SkullModel(pContext.bakeLayer(ModelLayers.WITHER_SKULL));
+
+    public PBWitherSkullRenderer(EntityRendererProvider.Context context) {
+        super(context);
+        this.model = new SkullModel(context.bakeLayer(ModelLayers.WITHER_SKULL));
     }
 
-    protected int getBlockLightLevel(PBWitherSkull pEntity, BlockPos pPos) {
+    @Override
+    protected int getBlockLightLevel(PBWitherSkull skull, BlockPos pos) {
         return 15;
     }
 
-    public void render(PBWitherSkull pEntity, float pEntityYaw, float pPartialTicks, PoseStack pMatrixStack, MultiBufferSource pBuffer, int pPackedLight) {
-        pMatrixStack.pushPose();
-        pMatrixStack.scale(-1.0F, -1.0F, 1.0F);
-        float f = Mth.rotLerp(pPartialTicks, pEntity.yRotO, pEntity.getYRot());
-        float f1 = Mth.lerp(pPartialTicks, pEntity.xRotO, pEntity.getXRot());
-        VertexConsumer vertexconsumer = pBuffer.getBuffer(this.model.renderType(this.getTextureLocation(pEntity)));
-        this.model.setupAnim(0.0F, f, f1);
-        this.model.renderToBuffer(pMatrixStack, vertexconsumer, pPackedLight, OverlayTexture.NO_OVERLAY);
-        pMatrixStack.popPose();
-        super.render(pEntity, pEntityYaw, pPartialTicks, pMatrixStack, pBuffer, pPackedLight);
+    @Override
+    public void submit(WitherSkullRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        poseStack.pushPose();
+        poseStack.scale(-1.0F, -1.0F, 1.0F);
+        Identifier texture = state.isDangerous ? WITHER_INVULNERABLE_LOCATION : WITHER_LOCATION;
+        submitNodeCollector.submitModel(this.model, state.modelState, poseStack, texture, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+        poseStack.popPose();
+        super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
-    /**
-     * Returns the location of an entity's texture.
-     */
-    public ResourceLocation getTextureLocation(PBWitherSkull pEntity) {
-        return pEntity.isDangerous() ? WITHER_INVULNERABLE_LOCATION : WITHER_LOCATION;
+    @Override
+    public WitherSkullRenderState createRenderState() {
+        return new WitherSkullRenderState();
     }
 
+    @Override
+    public void extractRenderState(PBWitherSkull skull, WitherSkullRenderState state, float partialTicks) {
+        super.extractRenderState(skull, state, partialTicks);
+        state.isDangerous = skull.isDangerous();
+        state.modelState.animationPos = 0.0F;
+        state.modelState.yRot = skull.getYRot(partialTicks);
+        state.modelState.xRot = skull.getXRot(partialTicks);
+    }
 }

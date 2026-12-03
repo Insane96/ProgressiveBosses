@@ -7,7 +7,7 @@ import com.google.gson.JsonObject;
 import insane96mcp.progressivebosses.ProgressiveBosses;
 import insane96mcp.progressivebosses.data.ComponentRegistry;
 import insane96mcp.progressivebosses.event.DragonPhaseEvent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -35,7 +35,7 @@ public interface DragonComponent {
         JsonArray aModifiers = GsonHelper.getAsJsonArray(jObject, memberName);
         for (JsonElement jsonElement : aModifiers) {
             JsonObject jObjectComponent = jsonElement.getAsJsonObject();
-            ResourceLocation componentId = ResourceLocation.tryParse(GsonHelper.getAsString(jObjectComponent, "id"));
+            Identifier componentId = Identifier.tryParse(GsonHelper.getAsString(jObjectComponent, "id"));
             Type component = ComponentRegistry.getComponent(componentId);
             if (component == null) {
                 ProgressiveBosses.LOGGER.warn("BossComponent {} does not exist. Skipping", componentId);

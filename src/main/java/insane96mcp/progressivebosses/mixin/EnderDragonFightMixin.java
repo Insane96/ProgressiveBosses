@@ -2,8 +2,9 @@ package insane96mcp.progressivebosses.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.sugar.Local;
 import insane96mcp.insanelib.core.feature.Feature;
-import insane96mcp.progressivebosses.mixin.accessor.SpikeFeatureEndSpikeAccessor;
+import insane96mcp.progressivebosses.mixin.accessor.EndSpikeAccessor;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.module.dragon.data.DragonDefinition;
 import insane96mcp.progressivebosses.module.dragon.data.LootComponent;
@@ -18,13 +19,14 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.dimension.end.EndDragonFight;
-import net.minecraft.world.level.levelgen.feature.SpikeFeature;
+import net.minecraft.world.level.dimension.end.EnderDragonFight;
+import net.minecraft.world.level.levelgen.feature.EndSpikeFeature;
 import net.minecraft.world.phys.AABB;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -34,23 +36,22 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-@Mixin(EndDragonFight.class)
-public class EndDragonFightMixin {
+@Mixin(EnderDragonFight.class)
+public class EnderDragonFightMixin {
 
 	@Shadow @Final private ServerLevel level;
 
 	@Shadow @Nullable
-	private BlockPos portalLocation;
+	private BlockPos exitPortalLocation;
 
-	@Shadow @Nullable private List<EndCrystal> respawnCrystals;
 
 	@Shadow private boolean dragonKilled;
 
 	@Shadow @Final private ServerBossEvent dragonEvent;
 
 	/// If the respawning crystals give a level that has no definition, the respawn fails and the crystals drop
-	@WrapWithCondition(method = "tryRespawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/end/EndDragonFight;respawnDragon(Ljava/util/List;)V"))
-	private boolean progressivebosses$preventUndefinedLevelRespawn(EndDragonFight instance, List<EndCrystal> crystals) {
+	@WrapWithCondition(method = "tryRespawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/end/EnderDragonFight;respawnDragon(Ljava/util/List;)V"))
+	private boolean progressivebosses$preventUndefinedLevelRespawn(EnderDragonFight instance, List<EndCrystal> crystals) {
 		if (!Feature.isEnabled(DragonFeature.class))
 			return true;
 		byte lvl = DragonFeature.getDragonLvl(crystals);
@@ -70,15 +71,31 @@ public class EndDragonFightMixin {
 		return false;
 	}
 
-	@Inject(method = "respawnDragon", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/dimension/end/EndDragonFight;respawnCrystals:Ljava/util/List;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
+	@Inject(method = "respawnDragon", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/dimension/end/EnderDragonFight;respawnCrystals:Ljava/util/List;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
 	private void progressivebosses$setupStrongerDragonRespawn(List<EndCrystal> respawnCrystals, CallbackInfo callback) {
-		List<EndCrystal> endCrystals = this.level.getEntitiesOfClass(EndCrystal.class, new AABB(this.portalLocation).inflate(48d), EndCrystal::showsBottom);
+		List<EndCrystal> endCrystals = this.level.getEntitiesOfClass(EndCrystal.class, new AABB(this.exitPortalLocation).inflate(48d), EndCrystal::showsBottom);
 		for (EndCrystal endCrystal : endCrystals) {
 			endCrystal.level().explode(endCrystal, endCrystal.getX(), endCrystal.getY(), endCrystal.getZ(), 6.0F, Level.ExplosionInteraction.NONE);
 			endCrystal.discard();
 			level.setBlockAndUpdate(endCrystal.blockPosition(), Blocks.AIR.defaultBlockState());
 		}
 
+		this.progressivebosses$setupRespawnLevel(respawnCrystals);
+	}
+
+	@Unique
+	private boolean progressivebosses$respawnLevelSet;
+
+	/// The respawn sequence is saved and resumed without passing from respawnDragon, so the level (and the cages) must be set again
+	@Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/end/DragonRespawnStage;tick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/dimension/end/EnderDragonFight;Ljava/util/List;I)V"))
+	private void progressivebosses$restoreRespawnLevel(CallbackInfo callback, @Local List<EndCrystal> respawnCrystals) {
+		if (!this.progressivebosses$respawnLevelSet)
+			this.progressivebosses$setupRespawnLevel(respawnCrystals);
+	}
+
+	@Unique
+	private void progressivebosses$setupRespawnLevel(List<EndCrystal> respawnCrystals) {
+		this.progressivebosses$respawnLevelSet = true;
 		byte lvl = DragonFeature.getDragonLvl(respawnCrystals);
 		DragonDefinition definition = DragonFeature.getDragonDefinition(lvl).orElse(null);
 		if (definition == null) {
@@ -96,24 +113,24 @@ public class EndDragonFightMixin {
 			return;
 
 		//Setup caged pillars
-		List<SpikeFeature.EndSpike> spikes = new ArrayList<>(SpikeFeature.getSpikesForLevel(this.level));
+		List<EndSpikeFeature.EndSpike> spikes = new ArrayList<>(EndSpikeFeature.getSpikesForLevel(this.level));
 		//Order from smaller towers to bigger ones
-		spikes.sort(Comparator.comparingInt(SpikeFeature.EndSpike::getRadius));
+		spikes.sort(Comparator.comparingInt(EndSpikeFeature.EndSpike::getRadius));
 
 		//Reset all spikes
-		for (SpikeFeature.EndSpike spike : spikes) {
-			((SpikeFeatureEndSpikeAccessor) spike).setGuarded(false);
+		for (EndSpikeFeature.EndSpike spike : spikes) {
+			((EndSpikeAccessor) spike).setGuarded(false);
 		}
 
 		for (int i = 0; i < component.cages; i++) {
 			if (i >= spikes.size())
 				break;
-			((SpikeFeatureEndSpikeAccessor) spikes.get(i)).setGuarded(true);
+			((EndSpikeAccessor) spikes.get(i)).setGuarded(true);
 		}
 	}
 
 	/// Control egg drop via Definition
-	@ModifyExpressionValue(method = "setDragonKilled", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/dimension/end/EndDragonFight;previouslyKilled:Z", ordinal = 0))
+	@ModifyExpressionValue(method = "setDragonKilled", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/dimension/end/EnderDragonFight;hasPreviouslyKilledDragon:Z", ordinal = 0))
 	public boolean progressivebosses$controlEggDrop(boolean previouslyKilled, EnderDragon dragon) {
 		if (!Feature.isEnabled(DragonFeature.class))
 			return previouslyKilled;
@@ -124,8 +141,8 @@ public class EndDragonFightMixin {
 		return !shouldDropEgg;
 	}
 
-	@Inject(method = "onCrystalDestroyed", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/end/EndDragonFight;updateCrystalCount()V", shift = At.Shift.AFTER))
+	@Inject(method = "onCrystalDestroyed", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/end/EnderDragonFight;updateCrystalCount()V", shift = At.Shift.AFTER))
 	public void progressivebosses$onCrystalDestroyed(EndCrystal pCrystal, DamageSource pDmgSrc, CallbackInfo ci) {
-		DragonFeature.onCrystalDestroyed((EndDragonFight) (Object) this, pCrystal, pDmgSrc);
+		DragonFeature.onCrystalDestroyed((EnderDragonFight) (Object) this, pCrystal, pDmgSrc);
 	}
 }

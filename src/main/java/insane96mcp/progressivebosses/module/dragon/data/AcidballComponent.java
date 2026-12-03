@@ -6,15 +6,17 @@ import insane96mcp.areaeffectcloud3d.entity.Cloud3DEntity;
 import insane96mcp.progressivebosses.ProgressiveBosses;
 import insane96mcp.progressivebosses.mixin.accessor.ProjectileAccessor;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.entity.projectile.DragonFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -43,7 +45,7 @@ public class AcidballComponent implements DragonComponent {
     }
 
     private void onImpactExplosion(DragonFireball fireball, EnderDragon dragon, HitResult result) {
-        if (this.impactDamage == null || this.impactRange == null)
+        if (this.impactDamage == null || this.impactRange == null || !(fireball.level() instanceof ServerLevel level))
             return;
 
         float impactRange = this.impactRange.getValue(dragon);
@@ -52,7 +54,7 @@ public class AcidballComponent implements DragonComponent {
         List<LivingEntity> livingEntities = fireball.level().getEntitiesOfClass(LivingEntity.class, axisAlignedBB);
         for (LivingEntity livingEntity : livingEntities) {
             if (livingEntity.distanceToSqr(fireball.position()) < sqrImpactRange)
-                livingEntity.hurt(livingEntity.damageSources().source(DRAGON_FIREBALL_DAMAGE_TYPE, fireball, dragon), this.impactDamage.getValue(dragon));
+                livingEntity.hurtServer(level, livingEntity.damageSources().source(DRAGON_FIREBALL_DAMAGE_TYPE, fireball, dragon), this.impactDamage.getValue(dragon));
         }
     }
 
@@ -66,17 +68,17 @@ public class AcidballComponent implements DragonComponent {
             ((ProjectileAccessor)fireball).invokeOnHitBlock((BlockHitResult) result);
         //noinspection DataFlowIssue - I check if the HitResult is an entity first so the cast shouldn't fail
         if (result.getType() != HitResult.Type.ENTITY || !((EntityHitResult)result).getEntity().is(dragon)) {
-            if (!fireball.level().isClientSide) {
+            if (!fireball.level().isClientSide()) {
                 List<LivingEntity> list = fireball.level().getEntitiesOfClass(LivingEntity.class, fireball.getBoundingBox().inflate(4.0D, 2.0D, 4.0D));
                 Cloud3DEntity areaEffectCloud = new Cloud3DEntity(fireball.level(), fireball.getX(), fireball.getY(), fireball.getZ());
                 areaEffectCloud.setOwner(dragon);
-                areaEffectCloud.setParticle(ParticleTypes.DRAGON_BREATH);
+                areaEffectCloud.setCustomParticle(PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1f));
                 //TODO More configuration!
                 areaEffectCloud.setRadius(3.0F);
                 areaEffectCloud.setDuration(300);
                 areaEffectCloud.setWaitTime(10);
                 areaEffectCloud.setRadiusPerTick((7.0F - areaEffectCloud.getRadius()) / (float) areaEffectCloud.getDuration());
-                areaEffectCloud.addEffect(new MobEffectInstance(MobEffects.HARM, 1, this.acidAmplifier.getIntValue(dragon)));
+                areaEffectCloud.addEffect(new MobEffectInstance(MobEffects.INSTANT_DAMAGE, 1, this.acidAmplifier.getIntValue(dragon)));
                 if (!list.isEmpty()) {
                     for (LivingEntity livingentity : list) {
                         double d0 = fireball.distanceToSqr(livingentity);

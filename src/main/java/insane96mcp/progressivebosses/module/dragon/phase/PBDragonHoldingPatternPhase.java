@@ -5,6 +5,7 @@ import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.module.dragon.data.DragonDefinition;
 import insane96mcp.progressivebosses.module.dragon.data.PhaseChanger;
 import net.minecraft.core.Vec3i;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonPhaseInstance;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
@@ -26,7 +27,7 @@ public class PBDragonHoldingPatternPhase extends AbstractDragonPhaseInstance {
         super(pDragon);
     }
 
-    public void doServerTick() {
+    public void doServerTick(ServerLevel level) {
         double distance = this.targetLocation == null ? 0.0D : this.targetLocation.distanceToSqr(this.dragon.getX(), this.dragon.getY(), this.dragon.getZ());
         if (distance < 100.0D || distance > 22500.0D || this.dragon.horizontalCollision || this.dragon.verticalCollision)
             this.findNewTarget();
@@ -66,7 +67,7 @@ public class PBDragonHoldingPatternPhase extends AbstractDragonPhaseInstance {
                 --k;
             }
 
-            if (this.dragon.getDragonFight() != null && this.dragon.getDragonFight().getCrystalsAlive() >= 0) {
+            if (this.dragon.getDragonFight() != null && this.dragon.getDragonFight().aliveCrystals() >= 0) {
                 k %= 12;
                 if (k < 0) {
                     k += 12;

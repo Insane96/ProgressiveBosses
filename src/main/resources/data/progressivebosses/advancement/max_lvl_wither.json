@@ -1,7 +1,7 @@
 {
     "display": {
         "icon": {
-            "item": "progressivebosses:corrupted_soul_sand"
+            "id": "progressivebosses:corrupted_soul_sand"
         },
         "title": {
             "translate": "advancement.progressivebosses.max_lvl_wither.title"

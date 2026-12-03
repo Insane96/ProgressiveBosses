@@ -8,7 +8,7 @@ import insane96mcp.progressivebosses.event.DragonPhaseEvent;
 import insane96mcp.progressivebosses.event.PBEventFactory;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.module.dragon.phase.PBDragonStrafePlayerPhase;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -27,7 +27,7 @@ public class StrafePlayerComponent implements DragonComponent, PhaseChanger {
     public DragonValue cooldownBetweenShots;
     public DragonValue acidballPerShot;
 
-    private static final ResourceLocation FORCE_STRAFE_TAG = ProgressiveBosses.id("force_strafe");
+    private static final Identifier FORCE_STRAFE_TAG = ProgressiveBosses.id("force_strafe");
 
     public static boolean isForcedToStrafe(EnderDragon dragon) {
         return getForcedToStrafe(dragon) > 0;

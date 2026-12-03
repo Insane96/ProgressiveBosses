@@ -8,17 +8,17 @@ import insane96mcp.insanelib.core.feature.config.Config;
 import insane96mcp.insanelib.util.MCUtils;
 import insane96mcp.progressivebosses.ProgressiveBosses;
 import insane96mcp.progressivebosses.event.DragonPhaseEvent;
-import insane96mcp.progressivebosses.mixin.accessor.EndDragonFightAccessor;
+import insane96mcp.progressivebosses.mixin.accessor.EnderDragonFightAccessor;
 import insane96mcp.progressivebosses.module.PBModules;
 import insane96mcp.progressivebosses.module.dragon.corruptedendcrystal.CorruptedEndCrystal;
 import insane96mcp.progressivebosses.module.dragon.data.*;
 import insane96mcp.progressivebosses.module.dragon.phase.PBDragonHoldingPatternPhase;
 import insane96mcp.progressivebosses.network.SyncDragonAnger;
 import insane96mcp.progressivebosses.utils.LogHelper;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -36,7 +36,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.dimension.end.EndDragonFight;
+import net.minecraft.world.level.dimension.end.EnderDragonFight;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -53,12 +53,12 @@ import java.util.UUID;
 
 @LoadFeature(module = PBModules.ENDER_DRAGON)
 public class DragonFeature extends Feature {
-    public static final ResourceLocation NO_KNOCKBACK_ID = ProgressiveBosses.id("no_knockback");
+    public static final Identifier NO_KNOCKBACK_ID = ProgressiveBosses.id("no_knockback");
 
     //TODO data gen
     public static final TagKey<Item> DRAGON_INVULNERABLE = ItemTags.create(ProgressiveBosses.id("dragon_invulnerable"));
-    public static ResourceLocation LEVEL;
-    public static ResourceLocation PROCESSED;
+    public static Identifier LEVEL;
+    public static Identifier PROCESSED;
 
     public static final UUID KNOCKBACK_REDUCTION_UUID = UUID.fromString("db8b06d6-791d-4f3b-867d-35e384af9eab");
 
@@ -80,9 +80,6 @@ public class DragonFeature extends Feature {
     /// Temp variable to keep track of the level of the dragon between placing the End Crystal and summoning the dragon
     public static byte dragonLvl = 0;
 
-    /// Temp variable to let the game know it must run the spawn logic as soon as a player approaches
-    public static boolean spawnDragon = false;
-    public static boolean preventAdvancement = false;
 
     public void init(Module module, boolean enabledByDefault, boolean canBeDisabled) {
         super.init(module, enabledByDefault, canBeDisabled);
@@ -95,23 +92,27 @@ public class DragonFeature extends Feature {
         return Feature.isEnabled(DragonFeature.class) && enableFixes;
     }
 
+    /**
+     * Summons the first dragon as soon as a player approaches the exit portal.
+     */
     @SubscribeEvent
     public void levelTick(LevelTickEvent.Pre event) {
-        if (!spawnDragon
-                || event.getLevel().isClientSide)
+        if (!(event.getLevel() instanceof ServerLevel level)
+                || level.getGameTime() % 40 != 16)
             return;
 
-        ServerLevel level = (ServerLevel) event.getLevel();
-        if (level.getDragonFight() == null || ((EndDragonFightAccessor) level.getDragonFight()).getPortalLocation() == null)
+        // If the dragon is "dead" but has never been killed, the first one is yet to be summoned (EnderDragonFightPreventSpawnMixin).
+        // These are saved with the world, so this works even if the world is closed before approaching the portal
+        EnderDragonFight fight = level.getDragonFight();
+        if (fight == null || fight.hasPreviouslyKilledDragon())
             return;
-        if (level.getGameTime() % 40 == 16) {
-            List<Player> closePlayers = level.getEntitiesOfClass(Player.class, new AABB(((EndDragonFightAccessor) level.getDragonFight()).getPortalLocation()).inflate(48d, 32d, 48d));
-            if (closePlayers.isEmpty())
-                return;
-            level.getDragonFight().tryRespawn();
-            spawnDragon = false;
-            preventAdvancement = true;
-        }
+        EnderDragonFightAccessor fightAccessor = (EnderDragonFightAccessor) fight;
+        if (!fightAccessor.isDragonKilled() || fightAccessor.getExitPortalLocation() == null)
+            return;
+
+        List<Player> closePlayers = level.getEntitiesOfClass(Player.class, new AABB(fightAccessor.getExitPortalLocation()).inflate(48d, 32d, 48d));
+        if (!closePlayers.isEmpty())
+            fight.tryRespawn();
     }
 
     @Nullable
@@ -120,13 +121,13 @@ public class DragonFeature extends Feature {
         if (players.isEmpty())
             return null;
 
-        return players.get(Mth.nextInt(level.random, 0, players.size() - 1));
+        return players.get(Mth.nextInt(level.getRandom(), 0, players.size() - 1));
     }
 
     @SubscribeEvent
     public void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (!this.isEnabled()
-                || event.getLevel().isClientSide)
+                || event.getLevel().isClientSide())
             return;
 
         onDragonJoinLevel(event);
@@ -203,12 +204,14 @@ public class DragonFeature extends Feature {
                 || !(event.getEntity() instanceof EnderDragon dragon))
             return;
 
+        // Must not depend on the definition, as multiplayer clients don't have them
+        if (dragon.level().isClientSide())
+            AngerComponent.tickClient(dragon);
+
         DragonDefinition definition = getDragonDefinition(dragon).orElse(null);
         if (definition == null)
             return;
         definition.tick(dragon);
-        if (dragon.level().isClientSide)
-            AngerComponent.tickClient(dragon);
     }
 
     @SubscribeEvent
@@ -247,17 +250,17 @@ public class DragonFeature extends Feature {
         });
     }
 
-    public static void onCrystalDestroyed(EndDragonFight fight, EndCrystal crystal, DamageSource damageSource) {
+    public static void onCrystalDestroyed(EnderDragonFight fight, EndCrystal crystal, DamageSource damageSource) {
         if (!(crystal.level() instanceof ServerLevel serverLevel)
-                || fight.getDragonUUID() == null)
+                || fight.dragonUUID() == null)
             return;
 
-        EnderDragon dragon = (EnderDragon) serverLevel.getEntity(fight.getDragonUUID());
+        EnderDragon dragon = (EnderDragon) serverLevel.getEntity(fight.dragonUUID());
         if (dragon == null)
             return;
         getDragonDefinition(dragon).ifPresent(
             dragonDefinition -> {
-                dragonDefinition.components.forEach(component -> component.onCrystalDestroyed(dragon, crystal, fight.getCrystalsAlive()));
+                dragonDefinition.components.forEach(component -> component.onCrystalDestroyed(dragon, crystal, fight.aliveCrystals()));
             }
         );
     }

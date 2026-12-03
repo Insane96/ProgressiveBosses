@@ -10,12 +10,13 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.dimension.end.EndDragonFight;
+import net.minecraft.world.level.dimension.end.EnderDragonFight;
 
 public class CorruptedEndCrystal extends EndCrystal {
     public CorruptedEndCrystal(EntityType<? extends CorruptedEndCrystal> pEntityType, Level pLevel) {
@@ -27,37 +28,36 @@ public class CorruptedEndCrystal extends EndCrystal {
         this.setPos(pX, pY, pZ);
     }
 
-    public boolean hurt(DamageSource pSource, float pAmount) {
-        if (this.isInvulnerableTo(pSource)
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource pSource, float pAmount) {
+        if (this.isInvulnerableToBase(pSource)
                 || pSource.getEntity() instanceof EnderDragon
                 || (pSource.is(DamageTypeTags.IS_EXPLOSION) && DragonFeature.explosionImmuneCrystals))
             return false;
 
-        if (!this.isRemoved() && !this.level().isClientSide) {
+        if (!this.isRemoved()) {
             this.remove(RemovalReason.KILLED);
             if (!pSource.is(DamageTypeTags.IS_EXPLOSION)) {
                 DamageSource damageSource = pSource.getEntity() != null ? this.damageSources().explosion(this, pSource.getEntity()) : null;
-                this.level().explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), 9.0F, false, Level.ExplosionInteraction.BLOCK);
+                level.explode(this, damageSource, null, this.getX(), this.getY(), this.getZ(), 9.0F, false, Level.ExplosionInteraction.BLOCK);
             }
 
-            this.onDestroyedBy(pSource);
+            this.onDestroyedBy(level, pSource);
         }
 
         return true;
     }
 
-    private void onDestroyedBy(DamageSource pSource) {
-        if (this.level() instanceof ServerLevel) {
-            EndDragonFight enddragonfight = ((ServerLevel)this.level()).getDragonFight();
-            if (enddragonfight != null)
-                enddragonfight.onCrystalDestroyed(this, pSource);
-        }
+    private void onDestroyedBy(ServerLevel level, DamageSource pSource) {
+        EnderDragonFight enddragonfight = level.getDragonFight();
+        if (enddragonfight != null)
+            enddragonfight.onCrystalDestroyed(this, pSource);
     }
 
     public void tick() {
         ++this.time;
         if (this.tickCount % 100 == 1 && this.level() instanceof ServerLevel level) {
-            AreaEffectCloud cloud = EntityType.AREA_EFFECT_CLOUD.create(level);
+            AreaEffectCloud cloud = EntityType.AREA_EFFECT_CLOUD.create(level, EntitySpawnReason.TRIGGERED);
             if (cloud == null)
                 return;
             cloud.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 160));

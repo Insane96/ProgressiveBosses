@@ -6,75 +6,89 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
-public class PBWitherRenderer extends MobRenderer<PBWither, PBWitherModel<PBWither>> {
-    private static final ResourceLocation WITHER_CHARGING_LOCATION = ProgressiveBosses.id("textures/entity/wither/wither_charge.png");
-    private static final ResourceLocation WITHER_INVULNERABLE_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_invulnerable.png");
-    private static final ResourceLocation WITHER_DYING_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_dying.png");
-    private static final ResourceLocation WITHER_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither.png");
+public class PBWitherRenderer extends MobRenderer<PBWither, PBWitherRenderState, PBWitherModel> {
+    private static final Identifier WITHER_CHARGING_LOCATION = ProgressiveBosses.id("textures/entity/wither/wither_charge.png");
+    private static final Identifier WITHER_INVULNERABLE_LOCATION = Identifier.withDefaultNamespace("textures/entity/wither/wither_invulnerable.png");
+    private static final Identifier WITHER_LOCATION = Identifier.withDefaultNamespace("textures/entity/wither/wither.png");
 
     public PBWitherRenderer(EntityRendererProvider.Context context) {
-        super(context, new PBWitherModel<>(context.bakeLayer(ModelLayers.WITHER)), 1.0F);
+        super(context, new PBWitherModel(context.bakeLayer(ModelLayers.WITHER)), 1.0F);
         this.addLayer(new PBWitherArmorLayer(this, context.getModelSet()));
     }
 
-    protected int getBlockLightLevel(PBWither pEntity, BlockPos pPos) {
+    @Override
+    protected int getBlockLightLevel(PBWither wither, BlockPos pos) {
         return 15;
     }
 
-    /**
-     * Returns the location of an entity's texture.
-     */
-    public ResourceLocation getTextureLocation(PBWither pEntity) {
-        int d = pEntity.getDyingAnimationTicks();
-        if (d > 0)
-            return WITHER_LOCATION;
+    @Override
+    public PBWitherRenderState createRenderState() {
+        return new PBWitherRenderState();
+    }
 
-        int c = pEntity.getChargingTicks();
+    @Override
+    public void extractRenderState(PBWither wither, PBWitherRenderState state, float partialTicks) {
+        super.extractRenderState(wither, state, partialTicks);
+        state.invulnerableTicks = remainingTicks(wither.getInvulnerableTicks(), partialTicks);
+        for (int i = 0; i < state.xHeadRots.length; i++) {
+            state.xHeadRots[i] = wither.getHeadXRot(i);
+            state.yHeadRots[i] = wither.getHeadYRot(i);
+        }
+        state.isPowered = wither.isPowered();
+        state.chargingTicks = wither.getChargingTicks();
+        state.barrageChargeUpTicks = remainingTicks(wither.getBarrageChargeUpTicks(), partialTicks);
+        state.dyingTicks = remainingTicks(wither.getDyingAnimationTicks(), partialTicks);
+    }
+
+    private static float remainingTicks(int ticks, float partialTicks) {
+        return ticks > 0 ? ticks - partialTicks : 0f;
+    }
+
+    @Override
+    public Identifier getTextureLocation(PBWitherRenderState state) {
+        if (state.dyingTicks > 0)
+            return WITHER_LOCATION;
+        int c = state.chargingTicks;
         if (c > 0)
             return c < 30 || (c > 50 && c % 10 < 5) || (c < 50 && c % 4 >= 2) ? WITHER_CHARGING_LOCATION : WITHER_LOCATION;
-
-        int i = pEntity.getInvulnerableTicks();
+        int i = Mth.ceil(state.invulnerableTicks);
         return i > 0 && (i > 80 || i / 5 % 2 != 1) ? WITHER_INVULNERABLE_LOCATION : WITHER_LOCATION;
     }
 
     @Override
-    protected float getWhiteOverlayProgress(PBWither pLivingEntity, float pPartialTicks) {
-        int d = pLivingEntity.getDyingAnimationTicks();
-        if (d > 0)
-            return (95 - pLivingEntity.getDyingAnimationTicks()) / 100f;
-        return super.getWhiteOverlayProgress(pLivingEntity, pPartialTicks);
+    protected float getWhiteOverlayProgress(PBWitherRenderState state) {
+        if (state.dyingTicks > 0)
+            return (95 - Mth.ceil(state.dyingTicks)) / 100f;
+        return super.getWhiteOverlayProgress(state);
     }
 
     @Override
-    protected boolean isShaking(PBWither pEntity) {
-        return pEntity.getDyingAnimationTicks() > 0;
+    protected boolean isShaking(PBWitherRenderState state) {
+        return state.dyingTicks > 0;
     }
 
-    protected void scale(PBWither wither, PoseStack poseStack, float partialTick) {
-        int barragingChargingTicks = wither.getBarrageChargeUpTicks();
-        if (barragingChargingTicks > 0) {
+    @Override
+    protected void scale(PBWitherRenderState state, PoseStack poseStack) {
+        if (state.barrageChargeUpTicks > 0) {
             float scale = 1f;
-            scale += (PBWither.BARRAGE_CHARGE_UP_TICKS - ((float)barragingChargingTicks - partialTick)) * 0.01f;
-            if (barragingChargingTicks <= 5)
-                scale -= (0.01f * PBWither.BARRAGE_CHARGE_UP_TICKS / 5f) * (5 - (barragingChargingTicks - partialTick));
+            scale += (PBWither.BARRAGE_CHARGE_UP_TICKS - state.barrageChargeUpTicks) * 0.01f;
+            if (state.barrageChargeUpTicks <= 5)
+                scale -= (0.01f * PBWither.BARRAGE_CHARGE_UP_TICKS / 5f) * (5 - state.barrageChargeUpTicks);
             poseStack.scale(scale, scale, scale);
         }
 
         float scale = 2.0F;
-        int invulnerableTicks = wither.getInvulnerableTicks();
-        if (invulnerableTicks > 0) {
-            scale -= ((float)invulnerableTicks - partialTick) / 220.0F * 0.5F;
+        if (state.invulnerableTicks > 0) {
+            scale -= state.invulnerableTicks / 220.0F * 0.5F;
         }
-
-        int dyingAnimationTicks = wither.getDyingAnimationTicks();
-        if (dyingAnimationTicks > 0) {
-            scale += (100f - (dyingAnimationTicks - partialTick)) * 0.01f;
-            if (dyingAnimationTicks <= 5)
-                scale -= (5f - (dyingAnimationTicks - partialTick + 0.5f)) * 0.45f;
+        if (state.dyingTicks > 0) {
+            scale += (100f - state.dyingTicks) * 0.01f;
+            if (state.dyingTicks <= 5)
+                scale -= (5f - (state.dyingTicks + 0.5f)) * 0.45f;
         }
-
         poseStack.scale(scale, scale, scale);
     }
 }

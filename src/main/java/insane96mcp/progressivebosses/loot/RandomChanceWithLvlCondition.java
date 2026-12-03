@@ -3,14 +3,12 @@ package insane96mcp.progressivebosses.loot;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import insane96mcp.progressivebosses.setup.PBLoot;
 import insane96mcp.progressivebosses.utils.LvlHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 
 public class RandomChanceWithLvlCondition implements LootItemCondition {
 
@@ -30,13 +28,13 @@ public class RandomChanceWithLvlCondition implements LootItemCondition {
     }
 
     @Override
-    public LootItemConditionType getType() {
-        return PBLoot.RANDOM_CHANCE_WITH_LVL.get();
+    public MapCodec<RandomChanceWithLvlCondition> codec() {
+        return CODEC;
     }
 
     @Override
     public boolean test(LootContext lootContext) {
-        Entity entity = lootContext.getParam(LootContextParams.THIS_ENTITY);
+        Entity entity = lootContext.getOptionalParameter(LootContextParams.THIS_ENTITY);
 
         if (!(entity instanceof Mob mob))
             return false;

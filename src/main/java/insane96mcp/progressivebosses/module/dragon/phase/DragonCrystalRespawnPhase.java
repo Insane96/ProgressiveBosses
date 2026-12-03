@@ -3,10 +3,11 @@ package insane96mcp.progressivebosses.module.dragon.phase;
 import com.google.common.collect.ImmutableList;
 import insane96mcp.insanelib.core.ModNBTData;
 import insane96mcp.insanelib.util.MathHelper;
+import insane96mcp.progressivebosses.ProgressiveBosses;
 import insane96mcp.progressivebosses.mixin.accessor.EnderDragonAccessor;
 import insane96mcp.progressivebosses.mixin.accessor.EnderDragonPhaseAccessor;
 import insane96mcp.progressivebosses.mixin.accessor.MobAccessor;
-import insane96mcp.progressivebosses.mixin.accessor.SpikeFeatureEndSpikeAccessor;
+import insane96mcp.progressivebosses.mixin.accessor.EndSpikeAccessor;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.module.dragon.corruptedendcrystal.CorruptedEndCrystal;
 import insane96mcp.progressivebosses.module.dragon.data.CrystalRespawnComponent;
@@ -15,11 +16,14 @@ import insane96mcp.progressivebosses.module.dragon.data.VulnerabilitiesComponent
 import insane96mcp.progressivebosses.setup.PBEntities;
 import insane96mcp.progressivebosses.utils.LogHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,25 +37,26 @@ import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.feature.SpikeFeature;
-import net.minecraft.world.level.levelgen.feature.configurations.SpikeConfiguration;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.levelgen.feature.EndSpikeFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.EndSpikeConfiguration;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.*;
 
 public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
+	private static final ResourceKey<LootTable> DRAGON_PHANTOM_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE, ProgressiveBosses.id("entities/dragon_phantom"));
 	private static EnderDragonPhase<DragonCrystalRespawnPhase> CRYSTAL_RESPAWN;
 
 	public Vec3 targetLocation;
-	private final ArrayList<SpikeFeature.EndSpike> spikesToRespawn = new ArrayList<>();
+	private final ArrayList<EndSpikeFeature.EndSpike> spikesToRespawn = new ArrayList<>();
 
 	public DragonCrystalRespawnPhase(EnderDragon dragonIn) {
 		super(dragonIn);
 	}
 
-	public void doServerTick() {
+	public void doServerTick(ServerLevel level) {
 		DragonDefinition definition = DragonFeature.getDragonDefinition(this.dragon).orElse(null);
 		if (definition == null) {
 			dragon.getPhaseManager().setPhase(EnderDragonPhase.TAKEOFF);
@@ -75,23 +80,25 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 
 		double distanceToTarget = this.targetLocation.distanceToSqr(dragon.getX(), dragon.getY(), dragon.getZ());
 		if (distanceToTarget < 9d) { //sqrt = 3
-			SpikeFeature.EndSpike spike = spikesToRespawn.get(0);
-			SpikeFeatureEndSpikeAccessor spikeAccessor = (SpikeFeatureEndSpikeAccessor) spike;
+			EndSpikeFeature.EndSpike spike = spikesToRespawn.get(0);
+			EndSpikeAccessor spikeAccessor = (EndSpikeAccessor) spike;
 			boolean shouldBeGuarded = component.cagedChance != null && this.dragon.getRandom().nextFloat() < component.cagedChance.getValue(this.dragon);
 			boolean wasGuarded = spike.isGuarded();
 			spikeAccessor.setGuarded(shouldBeGuarded);
 			this.dragon.level().explode(null, spike.getCenterX() + 0.5F, spike.getHeight(), spike.getCenterZ() + 0.5F, 5.0F, Level.ExplosionInteraction.BLOCK);
 			RandomSource yungRandom = RandomSource.create(-1157087832721040245L); // Generates 0.0058419704 for Yung's Better End Island spikes to generate guarded
-			net.minecraft.world.level.levelgen.feature.Feature.END_SPIKE.place(new SpikeConfiguration(true, ImmutableList.of(spike), null), (ServerLevel) this.dragon.level(), ((ServerLevel) this.dragon.level()).getChunkSource().getGenerator(), shouldBeGuarded ? yungRandom : this.dragon.getRandom(), new BlockPos(spike.getCenterX(), 45, spike.getCenterZ()));
+			net.minecraft.world.level.levelgen.feature.Feature.END_SPIKE.place(new EndSpikeConfiguration(true, ImmutableList.of(spike), null), (ServerLevel) this.dragon.level(), ((ServerLevel) this.dragon.level()).getChunkSource().getGenerator(), shouldBeGuarded ? yungRandom : this.dragon.getRandom(), new BlockPos(spike.getCenterX(), 45, spike.getCenterZ()));
 			spikeAccessor.setGuarded(wasGuarded);
 			EndCrystal crystal = this.dragon.level().getEntitiesOfClass(EndCrystal.class, spike.getTopBoundingBox()).stream().filter(c -> !(c instanceof CorruptedEndCrystal)).findFirst().orElse(null);
 			if (crystal != null) {
 				if (component.corruptedChance != null && this.dragon.getRandom().nextFloat() < component.corruptedChance.getValue(this.dragon)) {
-					CorruptedEndCrystal corruptedEndCrystal = PBEntities.CORRUPTED_END_CRYSTAL.get().create(this.dragon.level());
+					CorruptedEndCrystal corruptedEndCrystal = PBEntities.CORRUPTED_END_CRYSTAL.get().create(level, EntitySpawnReason.TRIGGERED);
 					corruptedEndCrystal.setPos(crystal.getX(), crystal.getY(), crystal.getZ());
 					corruptedEndCrystal.setShowBottom(true);
 					crystal.discard();
 					this.dragon.level().addFreshEntity(corruptedEndCrystal);
+					// Otherwise the phantoms would be bound to the discarded crystal
+					crystal = corruptedEndCrystal;
 				}
 				int phantomCount = component.phantomCount != null ? component.phantomCount.getIntValue(this.dragon) : 0;
 				for (int i = 0; i < phantomCount; i++) {
@@ -107,8 +114,8 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 		}
 	}
 
-	private void summonPhantom(SpikeFeature.EndSpike spike, EndCrystal crystal, CrystalRespawnComponent component) {
-		Phantom phantom = EntityType.PHANTOM.create(this.dragon.level());
+	private void summonPhantom(EndSpikeFeature.EndSpike spike, EndCrystal crystal, CrystalRespawnComponent component) {
+		Phantom phantom = EntityType.PHANTOM.create(this.dragon.level(), EntitySpawnReason.MOB_SUMMONED);
 		if (phantom == null)
 			return;
 		float angle = phantom.getRandom().nextFloat() * (float) Math.PI * 2f;
@@ -123,7 +130,7 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 		phantom.getAttribute(Attributes.MAX_HEALTH).setBaseValue(phantom.getAttributeBaseValue(Attributes.MAX_HEALTH) * 0.5f);
 		phantom.setHealth((float) phantom.getAttributeValue(Attributes.MAX_HEALTH));
 		ModNBTData.put(phantom, CrystalRespawnComponent.PHANTOM_CRYSTAL, crystal.getUUID());
-		((MobAccessor) phantom).setLootTable(BuiltInLootTables.EMPTY);
+		((MobAccessor) phantom).setLootTable(Optional.of(DRAGON_PHANTOM_LOOT_TABLE));
 		List<WrappedGoal> toRemoveList = new ArrayList<>();
 		for (WrappedGoal wrappedGoal : phantom.targetSelector.getAvailableGoals()) {
 			if (wrappedGoal.getGoal() instanceof PhantomAttackPlayerTargetGoal) {
@@ -144,7 +151,7 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 	public void begin() {
 		this.targetLocation = null;
 		this.spikesToRespawn.clear();
-		if (dragon.level().isClientSide)
+		if (dragon.level().isClientSide())
 			return;
 		DragonDefinition definition = DragonFeature.getDragonDefinition(this.dragon).orElse(null);
 		if (definition == null)
@@ -157,10 +164,10 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 		if (crystalsToRespawn == 0d)
 			return;
 
-		List<SpikeFeature.EndSpike> spikes = new ArrayList<>(SpikeFeature.getSpikesForLevel((ServerLevel)dragon.level()));
+		List<EndSpikeFeature.EndSpike> spikes = new ArrayList<>(EndSpikeFeature.getSpikesForLevel((ServerLevel)dragon.level()));
 		Collections.shuffle(spikes);
 		int spawned = 0;
-		for (SpikeFeature.EndSpike spike : spikes) {
+		for (EndSpikeFeature.EndSpike spike : spikes) {
 			if (!dragon.level().getEntitiesOfClass(EndCrystal.class, spike.getTopBoundingBox()).isEmpty())
 				continue;
 			this.addCrystalRespawn(spike);
@@ -184,7 +191,7 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 		return this.targetLocation;
 	}
 
-	public void addCrystalRespawn(SpikeFeature.EndSpike spike) {
+	public void addCrystalRespawn(EndSpikeFeature.EndSpike spike) {
 		if (!this.spikesToRespawn.contains(spike))
 			this.spikesToRespawn.add(spike);
 	}
@@ -203,7 +210,7 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 
 	public static boolean isInCooldown(EnderDragon dragon, Level level, CrystalRespawnComponent component) {
 		if (component.cooldown == null)
-			return true;
+			return false;
 		return level.getGameTime() - ModNBTData.get(dragon, CrystalRespawnComponent.LAST_RESPAWN_TAG, Long.class) < component.cooldown.getIntValue(dragon);
 	}
 
@@ -238,12 +245,13 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 				return false;
 			} else {
 				this.nextScanTick = reducedTickDelay(30);
-				List<Player> list = this.phantom.level().getNearbyPlayers(this.attackTargeting, this.phantom, this.phantom.getBoundingBox().inflate(this.phantom.getAttributeValue(Attributes.FOLLOW_RANGE), this.phantom.getAttributeValue(Attributes.FOLLOW_RANGE) * 2, this.phantom.getAttributeValue(Attributes.FOLLOW_RANGE)));
+				ServerLevel level = getServerLevel(this.phantom);
+				List<Player> list = level.getNearbyPlayers(this.attackTargeting, this.phantom, this.phantom.getBoundingBox().inflate(this.phantom.getAttributeValue(Attributes.FOLLOW_RANGE), this.phantom.getAttributeValue(Attributes.FOLLOW_RANGE) * 2, this.phantom.getAttributeValue(Attributes.FOLLOW_RANGE)));
 				if (!list.isEmpty()) {
 					list.sort(Comparator.<Entity, Double>comparing(Entity::getY).reversed());
 
 					for(Player player : list) {
-						if (this.phantom.canAttack(player, TargetingConditions.DEFAULT)) {
+						if (TargetingConditions.DEFAULT.test(level, this.phantom, player)) {
 							this.phantom.setTarget(player);
 							return true;
 						}
@@ -259,7 +267,7 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 		 */
 		public boolean canContinueToUse() {
 			LivingEntity livingentity = this.phantom.getTarget();
-			return livingentity != null && this.phantom.canAttack(livingentity, TargetingConditions.DEFAULT);
+			return livingentity != null && TargetingConditions.DEFAULT.test(getServerLevel(this.phantom), this.phantom, livingentity);
 		}
 	}
 }

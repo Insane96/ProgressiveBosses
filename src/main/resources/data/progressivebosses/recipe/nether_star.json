@@ -5,9 +5,7 @@
     "SS"
   ],
   "key": {
-    "S": {
-      "item": "progressivebosses:nether_star_shard"
-    }
+    "S": "progressivebosses:nether_star_shard"
   },
   "result": {
     "id": "minecraft:nether_star",

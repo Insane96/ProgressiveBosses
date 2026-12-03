@@ -1,33 +1,38 @@
 package insane96mcp.progressivebosses.module.wither.entity;
 
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.EnergySwirlLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
-public class PBWitherArmorLayer extends EnergySwirlLayer<PBWither, PBWitherModel<PBWither>> {
-    private static final ResourceLocation WITHER_ARMOR_LOCATION = ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_armor.png");
-    private final PBWitherModel<PBWither> model;
-    public PBWitherArmorLayer(RenderLayerParent<PBWither, PBWitherModel<PBWither>> pRenderer, EntityModelSet pModelSet) {
-        super(pRenderer);
-        this.model = new PBWitherModel<>(pModelSet.bakeLayer(ModelLayers.WITHER_ARMOR));
+public class PBWitherArmorLayer extends EnergySwirlLayer<PBWitherRenderState, PBWitherModel> {
+    private static final Identifier WITHER_ARMOR_LOCATION = Identifier.withDefaultNamespace("textures/entity/wither/wither_armor.png");
+    private final PBWitherModel model;
+
+    public PBWitherArmorLayer(RenderLayerParent<PBWitherRenderState, PBWitherModel> renderer, EntityModelSet modelSet) {
+        super(renderer);
+        this.model = new PBWitherModel(modelSet.bakeLayer(ModelLayers.WITHER_ARMOR));
     }
 
     @Override
-    protected float xOffset(float pTickCount) {
-        return Mth.cos(pTickCount * 0.02F) * 3.0F;
+    protected boolean isPowered(PBWitherRenderState state) {
+        return state.isPowered;
     }
 
     @Override
-    protected ResourceLocation getTextureLocation() {
+    protected float xOffset(float tickCount) {
+        return Mth.cos(tickCount * 0.02F) * 3.0F;
+    }
+
+    @Override
+    protected Identifier getTextureLocation() {
         return WITHER_ARMOR_LOCATION;
     }
 
     @Override
-    protected EntityModel<PBWither> model() {
+    protected PBWitherModel model() {
         return this.model;
     }
 }

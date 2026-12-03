@@ -9,13 +9,17 @@ import insane96mcp.progressivebosses.ProgressiveBosses;
 import insane96mcp.progressivebosses.mixin.accessor.MobAccessor;
 import insane96mcp.progressivebosses.module.dragon.ai.DragonMinionAttackGoal;
 import insane96mcp.progressivebosses.utils.LogHelper;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -29,7 +33,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -41,15 +45,16 @@ import java.util.Optional;
 
 @JsonAdapter(MinionComponent.Serializer.class)
 public class MinionComponent implements DragonComponent {
-    public static final ResourceLocation FOLLOW_RANGE_BONUS_ID = ProgressiveBosses.id("follow_range_bonus");
+    public static final Identifier FOLLOW_RANGE_BONUS_ID = ProgressiveBosses.id("follow_range_bonus");
 
     public DragonValue health;
     public DragonValue spawned;
     public DragonValue averageCooldown;
     public DragonValue deltaCooldown;
 
-    public static final ResourceLocation DRAGON_MINION = ProgressiveBosses.id("dragon_minion");
-    public static final ResourceLocation DRAGON_MINION_COOLDOWN = ProgressiveBosses.id("dragon_minion_cooldown");
+    public static final Identifier DRAGON_MINION = ProgressiveBosses.id("dragon_minion");
+    private static final ResourceKey<LootTable> DRAGON_MINION_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE, ProgressiveBosses.id("entities/dragon_minion"));
+    public static final Identifier DRAGON_MINION_COOLDOWN = ProgressiveBosses.id("dragon_minion_cooldown");
 
     public static void onMinionHurt(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof Shulker shulker))
@@ -64,7 +69,7 @@ public class MinionComponent implements DragonComponent {
     }
 
     public void summonMinion(EnderDragon dragon, Level world, Vec3 pos) {
-        Shulker shulker = EntityType.SHULKER.create(world);
+        Shulker shulker = EntityType.SHULKER.create(world, EntitySpawnReason.MOB_SUMMONED);
         if (shulker == null) {
             LogHelper.warn("Failed to summon Dragon Minion");
             return;
@@ -76,9 +81,9 @@ public class MinionComponent implements DragonComponent {
 
         shulker.setPos(pos.x, pos.y, pos.z);
         shulker.setCustomName(Component.translatable(Util.makeDescriptionId("entity", DRAGON_MINION)));
-        ((MobAccessor) shulker).setLootTable(BuiltInLootTables.EMPTY);
+        ((MobAccessor) shulker).setLootTable(Optional.of(DRAGON_MINION_LOOT_TABLE));
         shulker.setPersistenceRequired();
-        shulker.setVariant(Optional.of(DyeColor.PURPLE));
+        shulker.setComponent(DataComponents.SHULKER_COLOR, DyeColor.PURPLE);
 
         shulker.getAttribute(Attributes.MAX_HEALTH).setBaseValue(this.health.getValue(dragon));
         MCUtils.applyModifier(shulker, Attributes.FOLLOW_RANGE, FOLLOW_RANGE_BONUS_ID, 96, AttributeModifier.Operation.ADD_VALUE);
@@ -127,11 +132,11 @@ public class MinionComponent implements DragonComponent {
         if (players.isEmpty())
             return;
 
-        cooldown = (int) level.random.triangle(this.averageCooldown.getIntValue(dragon), this.deltaCooldown.getIntValue(dragon));
+        cooldown = (int) level.getRandom().triangle(this.averageCooldown.getIntValue(dragon), this.deltaCooldown.getIntValue(dragon));
         ModNBTData.put(dragon, DRAGON_MINION_COOLDOWN, cooldown);
         int spawned = this.spawned.getIntValue(dragon);
         for (int i = 0; i < spawned; i++) {
-            float angle = level.random.nextFloat() * (float) Math.PI * 2f;
+            float angle = level.getRandom().nextFloat() * (float) Math.PI * 2f;
             float x = (float) (Math.cos(angle) * (Mth.nextFloat(dragon.getRandom(), 1f, 4f)));
             float z = (float) (Math.sin(angle) * (Mth.nextFloat(dragon.getRandom(), 1f, 4f)));
             float y = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(x, 255, z)).getY();

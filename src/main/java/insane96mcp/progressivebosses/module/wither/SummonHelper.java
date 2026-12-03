@@ -13,6 +13,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -35,24 +37,24 @@ public class SummonHelper {
 
     public static void checkSpawnFromSkullPlacement(BlockState state, BlockPos pos, Level level, @Nullable Entity placerEntity) {
         boolean isWitherSkeletonSkull = state.is(Blocks.WITHER_SKELETON_SKULL) || state.is(Blocks.WITHER_SKELETON_WALL_SKULL);
-        if (!isWitherSkeletonSkull || pos.getY() < level.getMinBuildHeight() || level.getDifficulty() == Difficulty.PEACEFUL)
+        if (!isWitherSkeletonSkull || pos.getY() < level.getMinY() || level.getDifficulty() == Difficulty.PEACEFUL)
             return;
 
         BlockPattern.BlockPatternMatch blockPatternMatch = getOrCreatePBWitherFull().find(level, pos);
         if (blockPatternMatch == null)
             return;
 
-        PBWither wither = PBEntities.WITHER.get().create(level);
+        PBWither wither = PBEntities.WITHER.get().create(level, EntitySpawnReason.TRIGGERED);
         if (wither != null) {
             int lvl = getLevelFromPatternBlocks(level, blockPatternMatch);
             BlockPos blockpos = blockPatternMatch.getBlock(1, 2, 0).getPos();
-            wither.moveTo((double)blockpos.getX() + 0.5D, (double)blockpos.getY() + 0.55D, (double)blockpos.getZ() + 0.5D, blockPatternMatch.getForwards().getAxis() == Direction.Axis.X ? 0.0F : 90.0F, 0.0F);
+            wither.snapTo((double)blockpos.getX() + 0.5D, (double)blockpos.getY() + 0.55D, (double)blockpos.getZ() + 0.5D, blockPatternMatch.getForwards().getAxis() == Direction.Axis.X ? 0.0F : 90.0F, 0.0F);
             wither.yBodyRot = blockPatternMatch.getForwards().getAxis() == Direction.Axis.X ? 0.0F : 90.0F;
             wither.makeInvulnerable();
             wither.setLvl(lvl);
             if (wither.stats.misc.netherOnly && level.dimension() != Level.NETHER) {
-                if (placerEntity != null)
-                    placerEntity.sendSystemMessage(Component.translatable(ProgressiveBosses.MOD_ID + ".requires_nether"));
+                if (placerEntity instanceof Player player)
+                    player.sendSystemMessage(Component.translatable(ProgressiveBosses.MOD_ID + ".requires_nether"));
                 return;
             }
 
@@ -96,7 +98,7 @@ public class SummonHelper {
     }
 
     public static boolean canItemSpawnPBWither(Level pLevel, BlockPos pPos, ItemStack pStack) {
-        if (pStack.is(Items.WITHER_SKELETON_SKULL) && pPos.getY() >= pLevel.getMinBuildHeight() + 2 && pLevel.getDifficulty() != Difficulty.PEACEFUL && !pLevel.isClientSide) {
+        if (pStack.is(Items.WITHER_SKELETON_SKULL) && pPos.getY() >= pLevel.getMinY() + 2 && pLevel.getDifficulty() != Difficulty.PEACEFUL && !pLevel.isClientSide()) {
             return getOrCreatePBWitherBase().find(pLevel, pPos) != null;
         } else {
             return false;

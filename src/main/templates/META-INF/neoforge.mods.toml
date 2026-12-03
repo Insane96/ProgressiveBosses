@@ -1,5 +1,3 @@
-modLoader = "javafml"
-loaderVersion = "${loader_version_range}"
 license = "${mod_license}"
 issueTrackerURL = "https://github.com/Insane96/ProgressiveBosses/issues"
 
@@ -8,7 +6,7 @@ modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
 displayURL = "https://www.curseforge.com/minecraft/mc-mods/progressive-bosses"
-logoFile = "icon.png"
+iconFile = "icon.png"
 authors = "Insane96MCP"
 description = '''
 Summon and fight stronger bosses
