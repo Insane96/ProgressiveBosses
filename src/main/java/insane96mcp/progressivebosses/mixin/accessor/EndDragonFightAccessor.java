@@ -14,4 +14,6 @@ public interface EndDragonFightAccessor {
     ServerLevel getLevel();
     @Accessor
     BlockPos getPortalLocation();
+    @Accessor("dragonKilled")
+    boolean isDragonKilled();
 }

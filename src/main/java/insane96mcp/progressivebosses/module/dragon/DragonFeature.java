@@ -80,10 +80,6 @@ public class DragonFeature extends Feature {
     /// Temp variable to keep track of the level of the dragon between placing the End Crystal and summoning the dragon
     public static byte dragonLvl = 0;
 
-    /// Temp variable to let the game know it must run the spawn logic as soon as a player approaches
-    public static boolean spawnDragon = false;
-    public static boolean preventAdvancement = false;
-
     public void init(Module module, boolean enabledByDefault, boolean canBeDisabled) {
         super.init(module, enabledByDefault, canBeDisabled);
         //ProgressiveBosses.addClientPack("endergetic_integration", "Endergetic Expansion integration", () -> ModList.get().isLoaded("endergetic"));
@@ -97,21 +93,22 @@ public class DragonFeature extends Feature {
 
     @SubscribeEvent
     public void levelTick(LevelTickEvent.Pre event) {
-        if (!spawnDragon
-                || event.getLevel().isClientSide)
+        if (!(event.getLevel() instanceof ServerLevel level)
+                || level.getGameTime() % 40 != 16)
             return;
 
-        ServerLevel level = (ServerLevel) event.getLevel();
-        if (level.getDragonFight() == null || ((EndDragonFightAccessor) level.getDragonFight()).getPortalLocation() == null)
+        // If the dragon is "dead" but has never been killed, the first one is yet to be summoned (EndDragonFightPreventSpawnMixin).
+        // These are saved with the world, so this works even if the world is closed before approaching the portal
+        EndDragonFight fight = level.getDragonFight();
+        if (fight == null || fight.hasPreviouslyKilledDragon())
             return;
-        if (level.getGameTime() % 40 == 16) {
-            List<Player> closePlayers = level.getEntitiesOfClass(Player.class, new AABB(((EndDragonFightAccessor) level.getDragonFight()).getPortalLocation()).inflate(48d, 32d, 48d));
-            if (closePlayers.isEmpty())
-                return;
-            level.getDragonFight().tryRespawn();
-            spawnDragon = false;
-            preventAdvancement = true;
-        }
+        EndDragonFightAccessor fightAccessor = (EndDragonFightAccessor) fight;
+        if (!fightAccessor.isDragonKilled() || fightAccessor.getPortalLocation() == null)
+            return;
+
+        List<Player> closePlayers = level.getEntitiesOfClass(Player.class, new AABB(fightAccessor.getPortalLocation()).inflate(48d, 32d, 48d));
+        if (!closePlayers.isEmpty())
+            fight.tryRespawn();
     }
 
     @Nullable
@@ -203,12 +200,14 @@ public class DragonFeature extends Feature {
                 || !(event.getEntity() instanceof EnderDragon dragon))
             return;
 
+        // Must not depend on the definition, as multiplayer clients don't have them
+        if (dragon.level().isClientSide)
+            AngerComponent.tickClient(dragon);
+
         DragonDefinition definition = getDragonDefinition(dragon).orElse(null);
         if (definition == null)
             return;
         definition.tick(dragon);
-        if (dragon.level().isClientSide)
-            AngerComponent.tickClient(dragon);
     }
 
     @SubscribeEvent

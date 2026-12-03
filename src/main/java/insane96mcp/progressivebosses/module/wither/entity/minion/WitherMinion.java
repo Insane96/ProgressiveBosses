@@ -73,7 +73,7 @@ public class WitherMinion extends AbstractSkeleton {
 	}
 
 	@Nullable
-	public static WitherMinion create(Level level, Vec3 pos, PBWither wither, int lvl, boolean isPowered) {
+	public static WitherMinion create(Level level, Vec3 pos, @Nullable PBWither wither, int lvl, boolean isPowered) {
 		WitherMinion minion = PBEntities.WITHER_MINION.get().create(level);
 		if (minion == null)
 			return null;
@@ -83,6 +83,8 @@ public class WitherMinion extends AbstractSkeleton {
 		minion.setPos(pos);
 		minion.summonedByPoweredWither = isPowered;
 		minion.setLvl(lvl);
+		if (minion.stats == null)
+			return null;
 		minion.setDropChance(EquipmentSlot.MAINHAND, -2f);
 		minion.setCanPickUpLoot(false);
 		minion.setPersistenceRequired();
@@ -189,10 +191,6 @@ public class WitherMinion extends AbstractSkeleton {
 
 	protected SoundEvent getDeathSound() {
 		return SoundEvents.WITHER_SKELETON_DEATH;
-	}
-
-	protected float getStandingEyeHeight(Pose poseIn, EntityDimensions sizeIn) {
-		return 1.3F;
 	}
 
 	/**

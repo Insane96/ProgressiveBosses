@@ -164,20 +164,22 @@ public abstract class EnderDragonMixin extends Mob {
 	@Unique
 	private DamageSource progressivebosses$killerDamageSource;
 
-	@Inject(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager;setPhase(Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase;)V", shift = At.Shift.AFTER, ordinal = 0))
+	// Not injected where the DYING phase is set as that's skipped when the dragon is killed while sitting
+	@Inject(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;reallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", shift = At.Shift.AFTER))
 	public void progressivebosses$storeKillerDamageSource(EnderDragonPart pPart, DamageSource pSource, float pDamage, CallbackInfoReturnable<Boolean> cir) {
-		this.progressivebosses$killerDamageSource = pSource;
+		if (this.isDeadOrDying())
+			this.progressivebosses$killerDamageSource = pSource;
 	}
 
 	@Inject(method = "tickDeath", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ExperienceOrb;award(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V", shift = At.Shift.AFTER, ordinal = 1))
 	public void progressivebosses$dropDeathLoot(CallbackInfo ci) {
-		if (progressivebosses$killerDamageSource == null)
-			return;
+		// The damage source is not saved, so it's missing if the world is reloaded while the dragon is dying
+		DamageSource damageSource = this.progressivebosses$killerDamageSource != null ? this.progressivebosses$killerDamageSource : this.damageSources().generic();
 		((MobAccessor) this).setLootTable(DragonFeature.getDragonDefinition((EnderDragon) (Object) this)
 				.flatMap(definition -> definition.getComponent(LootComponent.class))
 				.map(lootComponent -> lootComponent.lootTable)
 				.orElse(LootComponent.VANILLA_LOOT_TABLE));
-		this.dropFromLootTable(progressivebosses$killerDamageSource, false);
+		this.dropFromLootTable(damageSource, false);
 	}
 
 	@ModifyVariable(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "STORE", ordinal = 0), argsOnly = true)

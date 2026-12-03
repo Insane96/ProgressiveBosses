@@ -94,7 +94,8 @@ public class WitherChargeAttackGoal extends Goal {
 					target = playersNearby.get(this.wither.getRandom().nextInt(playersNearby.size()));
 				//target = this.wither.level().getNearestPlayer(this.wither.getX(), this.wither.getY(), this.wither.getZ(), 64d, true);
 			}
-			else if (target != null) {
+
+			if (target != null) {
 				this.wither.lookAt(target, 30f, 30f);
 				this.targetPos = target.position().add(0, -1.5d, 0);
 				Vec3 forward = this.targetPos.subtract(this.wither.position()).normalize();
