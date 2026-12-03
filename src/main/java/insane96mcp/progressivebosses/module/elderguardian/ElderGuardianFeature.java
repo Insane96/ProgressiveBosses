@@ -304,7 +304,7 @@ public class ElderGuardianFeature extends Feature {
 			goalsToRemove.add(prioritizedGoal.getGoal());
 		}
 
-		goalsToRemove.forEach(elderMinion.goalSelector::removeGoal);
+		goalsToRemove.forEach(elderMinion.targetSelector::removeGoal);
 		elderMinion.targetSelector.addGoal(1, new ILNearestAttackableTargetGoal<>(elderMinion, Player.class, false).setIgnoreLineOfSight());
 
 		world.addFreshEntity(elderMinion);

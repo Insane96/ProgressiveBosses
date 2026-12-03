@@ -48,6 +48,7 @@ public class WitherFeature extends Feature {
 	@SubscribeEvent
 	public void onVanillaWitherSpawn(EntityJoinLevelEvent event) {
 		if (!this.isEnabled()
+				|| event.getLevel().isClientSide()
 				|| !(event.getEntity() instanceof WitherBoss witherBoss))
 			return;
 

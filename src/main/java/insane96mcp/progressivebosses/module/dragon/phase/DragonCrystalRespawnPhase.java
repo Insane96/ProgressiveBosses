@@ -92,6 +92,8 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 					corruptedEndCrystal.setShowBottom(true);
 					crystal.discard();
 					this.dragon.level().addFreshEntity(corruptedEndCrystal);
+					// Otherwise the phantoms would be bound to the discarded crystal
+					crystal = corruptedEndCrystal;
 				}
 				int phantomCount = component.phantomCount != null ? component.phantomCount.getIntValue(this.dragon) : 0;
 				for (int i = 0; i < phantomCount; i++) {
@@ -203,7 +205,7 @@ public class DragonCrystalRespawnPhase extends AbstractDragonPhaseInstance {
 
 	public static boolean isInCooldown(EnderDragon dragon, Level level, CrystalRespawnComponent component) {
 		if (component.cooldown == null)
-			return true;
+			return false;
 		return level.getGameTime() - ModNBTData.get(dragon, CrystalRespawnComponent.LAST_RESPAWN_TAG, Long.class) < component.cooldown.getIntValue(dragon);
 	}
 

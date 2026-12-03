@@ -340,8 +340,9 @@ public class PBWither extends Monster implements PowerableMob, RangedAttackMob {
         }
         this.stats = WitherStatsReloadListener.STATS_MAP.get(lvl);
         this.stats.apply(this);
-        this.bossEvent.setName(this.getDisplayName());
+        // Must be before the boss bar name, as the name depends on the level
         LvlHelper.setLvl(this, lvl);
+        this.bossEvent.setName(this.getDisplayName());
     }
 
     public int getLvl() {
@@ -905,10 +906,8 @@ public class PBWither extends Monster implements PowerableMob, RangedAttackMob {
         return false;
     }
 
-    /**
-     * Returns false if this Entity can't move between dimensions. True if it can.
-     */
-    public boolean canChangeDimensions() {
+    @Override
+    public boolean canUsePortal(boolean allowPassengers) {
         return false;
     }
 

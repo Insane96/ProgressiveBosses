@@ -33,6 +33,7 @@ public class PBEntities {
 
 	public static final DeferredHolder<EntityType<?>, EntityType<WitherMinion>> WITHER_MINION = REGISTRY.register("wither_minion", () -> EntityType.Builder.of(WitherMinion::new, MobCategory.MONSTER)
 			.sized(0.55f, 1.5f)
+			.eyeHeight(1.3f)
 			.fireImmune()
 			.immuneTo(Blocks.WITHER_ROSE)
 			.clientTrackingRange(8)
@@ -42,6 +43,7 @@ public class PBEntities {
 			"corrupted_end_crystal",
 			() -> EntityType.Builder.of((EntityType<CorruptedEndCrystal> pEntityType, Level pLevel) -> new CorruptedEndCrystal(pEntityType, pLevel),
 			MobCategory.MISC)
+				.fireImmune()
 				.sized(2.0F, 2.0F)
 				.clientTrackingRange(16)
 				.updateInterval(Integer.MAX_VALUE)

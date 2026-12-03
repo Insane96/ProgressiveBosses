@@ -68,7 +68,7 @@ public class ProgressiveBosses {
         PBDragonHoldingPatternPhase.init();
         DragonBlastAttackPhase.init();
 
-        DispenserBlock.registerBehavior(Items.WITHER_SKELETON_SKULL, new WitherSkullDispenseBehavior());
+        DispenserBlock.registerBehavior(Items.WITHER_SKELETON_SKULL, new WitherSkullDispenseBehavior(DispenserBlock.DISPENSER_REGISTRY.get(Items.WITHER_SKELETON_SKULL)));
 
         NeoForge.EVENT_BUS.register(this);
     }
