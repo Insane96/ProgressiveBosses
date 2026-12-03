@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.dimension.end.EndDragonFight;
+import net.minecraft.world.level.dimension.end.EnderDragonFight;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,18 +16,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(targets = "net/minecraft/world/level/dimension/end/DragonRespawnAnimation$4")
-public class DragonRespawnAnimationSummoningDragonMixin {
+@Mixin(targets = "net/minecraft/world/level/dimension/end/DragonRespawnStage$4")
+public class DragonRespawnStageSummoningDragonMixin {
 	@WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;levelEvent(ILnet/minecraft/core/BlockPos;I)V", ordinal = 0))
-    public void progressivebosses$throttleRespawnSound(ServerLevel instance, int type, BlockPos blockPos, int flags, Operation<Void> original, ServerLevel serverLevel, EndDragonFight endDragonFight, List<EndCrystal> crystals, int ticks, BlockPos pos) {
+    public void progressivebosses$throttleRespawnSound(ServerLevel instance, int type, BlockPos blockPos, int flags, Operation<Void> original, ServerLevel serverLevel, EnderDragonFight endDragonFight, List<EndCrystal> crystals, int ticks) {
         if (ticks % 5 != 0
                 || !DragonFeature.areFixesEnabled())
             return;
         original.call(instance, type, blockPos, flags);
     }
 
-    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;explode(Lnet/minecraft/world/entity/Entity;DDDFLnet/minecraft/world/level/Level$ExplosionInteraction;)Lnet/minecraft/world/level/Explosion;", shift = At.Shift.AFTER))
-    public void progressivebosses$clearRespawnCrystalBlocks(ServerLevel serverLevel, EndDragonFight endDragonFight, List<EndCrystal> crystals, int ticks, BlockPos pos, CallbackInfo ci, @Local EndCrystal crystal) {
+    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;explode(Lnet/minecraft/world/entity/Entity;DDDFLnet/minecraft/world/level/Level$ExplosionInteraction;)V", shift = At.Shift.AFTER))
+    public void progressivebosses$clearRespawnCrystalBlocks(ServerLevel serverLevel, EnderDragonFight endDragonFight, List<EndCrystal> crystals, int ticks, CallbackInfo ci, @Local EndCrystal crystal) {
         if (!DragonFeature.areFixesEnabled())
             return;
         serverLevel.setBlockAndUpdate(crystal.blockPosition(), Blocks.AIR.defaultBlockState());

@@ -10,7 +10,8 @@ import insane96mcp.progressivebosses.mixin.accessor.EnderDragonAccessor;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.network.SyncDragonAnger;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.particles.PowerParticleOption;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
@@ -37,8 +38,8 @@ public class AngerComponent implements DragonComponent {
     public Float crystalDestroyedAnger;
     public boolean forceAngeredWhenLastCrystalDestroyed;
 
-    public static final ResourceLocation ANGER_TAG = ProgressiveBosses.id("anger");
-    public static final ResourceLocation ANGERED_TAG = ProgressiveBosses.id("angered");
+    public static final Identifier ANGER_TAG = ProgressiveBosses.id("anger");
+    public static final Identifier ANGERED_TAG = ProgressiveBosses.id("angered");
 
     public static float getAnger(EnderDragon dragon) {
         return ModNBTData.get(dragon, ANGER_TAG, Float.class);
@@ -101,14 +102,14 @@ public class AngerComponent implements DragonComponent {
         //if (isAngered(dragon) != angered)
         //    LogHelper.chat(dragon, "[Anger] setAngered: %b -> %b (anger=%.2f)", isAngered(dragon), angered, getAnger(dragon));
         ModNBTData.put(dragon, ANGERED_TAG, angered);
-        if (!dragon.level().isClientSide)
+        if (!dragon.level().isClientSide())
             ((ServerLevel) dragon.level()).players()
                     .forEach(player -> SyncDragonAnger.sync(player, dragon));
     }
 
     @Override
     public void tick(EnderDragon dragon) {
-        if (!dragon.level().isClientSide)
+        if (!dragon.level().isClientSide())
             this.tickAnger(dragon);
     }
 
@@ -127,7 +128,7 @@ public class AngerComponent implements DragonComponent {
                 double d4 = d1 + randomsource.nextGaussian() / 2.0D;
                 double d5 = d2 + randomsource.nextGaussian() / 2.0D;
                 Vec3 vec31 = dragon.getDeltaMovement();
-                dragon.level().addParticle(ParticleTypes.DRAGON_BREATH, true, d3, d4, d5, -vec3.x * (double) 0.01F + vec31.x, -vec3.y * (double) 0.04F + vec31.y, -vec3.z * (double) 0.01F + vec31.z);
+                dragon.level().addParticle(PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1f), true, false, d3, d4, d5, -vec3.x * (double) 0.01F + vec31.x, -vec3.y * (double) 0.04F + vec31.y, -vec3.z * (double) 0.01F + vec31.z);
                 vec3.yRot(0.19634955F);
             }
         }

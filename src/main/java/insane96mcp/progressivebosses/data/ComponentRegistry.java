@@ -2,7 +2,7 @@ package insane96mcp.progressivebosses.data;
 
 import insane96mcp.progressivebosses.ProgressiveBosses;
 import insane96mcp.progressivebosses.module.dragon.data.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Type;
@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ComponentRegistry {
-    private static final Map<ResourceLocation, Type> COMPONENTS = new HashMap<>();
+    private static final Map<Identifier, Type> COMPONENTS = new HashMap<>();
 
     public static void init() {
         registerComponent(ProgressiveBosses.id("sitting_attack"), SittingAttackComponent.class);
@@ -30,12 +30,12 @@ public class ComponentRegistry {
         registerComponent(ProgressiveBosses.id("loot"), LootComponent.class);
     }
 
-    public static void registerComponent(ResourceLocation id, Type type) {
+    public static void registerComponent(Identifier id, Type type) {
         COMPONENTS.put(id, type);
     }
 
     @Nullable
-    public static Type getComponent(ResourceLocation id) {
+    public static Type getComponent(Identifier id) {
         return COMPONENTS.get(id);
     }
 }

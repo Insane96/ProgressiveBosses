@@ -2,6 +2,7 @@ package insane96mcp.progressivebosses.mixin;
 
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.module.wither.WitherFeature;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -27,8 +28,8 @@ public abstract class ItemEntityMixin extends Entity implements TraceableEntity 
 
 	@Shadow public abstract ItemStack getItem();
 
-	@Inject(at = @At("HEAD"), method = "hurt", cancellable = true)
-	public void progressivebosses$preventBossItemDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+	@Inject(at = @At("HEAD"), method = "hurtServer", cancellable = true)
+	public void progressivebosses$preventBossItemDamage(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
 		if (!this.getItem().isEmpty()
 				&& ((this.getItem().is(WitherFeature.WITHER_INVULNERABLE) && source.getEntity() instanceof WitherBoss)
 				|| (this.getItem().is(WitherFeature.WORLD_INVULNERABLE) && !source.is(DamageTypeTags.BYPASSES_RESISTANCE))

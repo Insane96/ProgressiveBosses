@@ -4,7 +4,7 @@ import insane96mcp.progressivebosses.ProgressiveBosses;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 public class LogHelper {
 	public static void error(String format, Object... args) {
@@ -20,7 +20,7 @@ public class LogHelper {
 	}
 
 	public static void chat(Entity entity, String format, Object... args) {
-		if (FMLLoader.isProduction() || entity.level().isClientSide)
+		if (FMLEnvironment.isProduction() || entity.level().isClientSide())
 			return;
 		Component message = Component.literal(String.format(format, args));
 		((ServerLevel) entity.level()).players().forEach(player -> player.sendSystemMessage(message));

@@ -9,6 +9,7 @@ import insane96mcp.progressivebosses.module.dragon.data.DragonDefinition;
 import insane96mcp.progressivebosses.module.dragon.data.PhaseChanger;
 import insane96mcp.progressivebosses.network.BeginBlastAttackPhase;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -17,7 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.AbstractDragonSittingPhase;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
@@ -53,7 +54,7 @@ public class DragonBlastAttackPhase extends AbstractDragonSittingPhase {
                 double y1 = y + random.nextFloat() * r - v;
                 double z1 = z + random.nextFloat() * r - v;
                 Vec3 dir = new Vec3(x1 - x, y1 - y, z1 - z).normalize().scale(-4f * (1f - ((double) this.blowUpTick / this.timeToBlowUp)));
-                this.dragon.level().addParticle(ParticleTypes.DRAGON_BREATH, true, x1, y1, z1, dir.x, dir.y, dir.z);
+                this.dragon.level().addParticle(PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1f), true, false, x1, y1, z1, dir.x, dir.y, dir.z);
             }
         }
         if (this.blowUpTick > 9)
@@ -68,16 +69,16 @@ public class DragonBlastAttackPhase extends AbstractDragonSittingPhase {
             for (int i = 0; i < 4000; i++) {
                 double r = 8;
                 double v = r / 2f;
-                double x1 = x + this.dragon.level().random.nextFloat() * r - v;
-                double y1 = y + this.dragon.level().random.nextFloat() * r - v;
-                double z1 = z + this.dragon.level().random.nextFloat() * r - v;
+                double x1 = x + random.nextFloat() * r - v;
+                double y1 = y + random.nextFloat() * r - v;
+                double z1 = z + random.nextFloat() * r - v;
                 Vec3 dir = new Vec3(x1 - x, y1 - y, z1 - z).normalize().scale(5f);
-                this.dragon.level().addParticle(ParticleTypes.DRAGON_BREATH, true, x1, y1, z1, dir.x, dir.y, dir.z);
+                this.dragon.level().addParticle(PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1f), true, false, x1, y1, z1, dir.x, dir.y, dir.z);
             }
         }
     }
 
-    public void doServerTick() {
+    public void doServerTick(ServerLevel level) {
         DragonDefinition definition = DragonFeature.getDragonDefinition(this.dragon).orElse(null);
         if (definition == null)
             return;
@@ -107,7 +108,7 @@ public class DragonBlastAttackPhase extends AbstractDragonSittingPhase {
                     if (entity instanceof LivingEntity living)
                         living.hurtMarked = true;
                 }
-                entity.hurt(this.dragon.damageSources().explosion(this.dragon, this.dragon), damage);
+                entity.hurtServer(level, this.dragon.damageSources().explosion(this.dragon, this.dragon), damage);
             }
             for (int i = 0; i < 8; i++) {
                 this.dragon.level().playSound(null, this.dragon.getX() + this.dragon.getRandom().nextFloat() * 48f - 24f, this.dragon.getY() + this.dragon.getRandom().nextFloat() * 48f - 24f, this.dragon.getZ() + this.dragon.getRandom().nextFloat() * 48f - 24f, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4f, 0.7f);
@@ -138,7 +139,7 @@ public class DragonBlastAttackPhase extends AbstractDragonSittingPhase {
         if (component == null)
             return;
         this.initBlowUpTick(component.chargeUpTime.getIntValue(this.dragon));
-        if (!this.dragon.level().isClientSide)
+        if (!this.dragon.level().isClientSide())
             ((ServerLevel) this.dragon.level()).players().forEach(player -> BeginBlastAttackPhase.sync(player, this.dragon, this.timeToBlowUp));
     }
 

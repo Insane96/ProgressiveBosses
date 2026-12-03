@@ -7,11 +7,12 @@ import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.setup.PBEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.EndPodiumFeature;
-import net.minecraft.world.level.levelgen.feature.SpikeFeature;
+import net.minecraft.world.level.levelgen.feature.EndSpikeFeature;
 import net.neoforged.fml.ModList;
 
 import java.lang.reflect.Type;
@@ -36,7 +37,7 @@ public class SpikesComponent implements DragonComponent {
     public int crystalsInside;
     public float insideCorruptedChance;
 
-    private static final ResourceLocation ENDERGETIC_CRYSTAL_LOCATION = ResourceLocation.parse("endergetic:crystal_holder");
+    private static final Identifier ENDERGETIC_CRYSTAL_LOCATION = Identifier.parse("endergetic:crystal_holder");
 
     public static boolean onCrystalDamagedByExplosion(DamageSource source) {
         if (!Feature.isEnabled(DragonFeature.class)
@@ -52,10 +53,10 @@ public class SpikesComponent implements DragonComponent {
             return;
         List<EndCrystal> crystals = new ArrayList<>();
 
-        List<SpikeFeature.EndSpike> spikes = new ArrayList<>(SpikeFeature.getSpikesForLevel((ServerLevel) dragon.level()));
+        List<EndSpikeFeature.EndSpike> spikes = new ArrayList<>(EndSpikeFeature.getSpikesForLevel((ServerLevel) dragon.level()));
         Collections.shuffle(spikes);
 
-        for (SpikeFeature.EndSpike spike : spikes) {
+        for (EndSpikeFeature.EndSpike spike : spikes) {
             crystals.addAll(dragon.level().getEntitiesOfClass(EndCrystal.class, spike.getTopBoundingBox(), EndCrystal::showsBottom));
         }
 
@@ -86,10 +87,11 @@ public class SpikesComponent implements DragonComponent {
 
         BlockState baseBlockState = Blocks.BEDROCK.defaultBlockState();
         if (ModList.get().isLoaded("endergetic"))
-            baseBlockState = BuiltInRegistries.BLOCK.get(ENDERGETIC_CRYSTAL_LOCATION).defaultBlockState();
+            baseBlockState = BuiltInRegistries.BLOCK.getValue(ENDERGETIC_CRYSTAL_LOCATION).defaultBlockState();
         level.setBlockAndUpdate(crystalPos.offset(0, -1, 0), baseBlockState);
 
-        EndCrystal crystal = level.random.nextFloat() < this.insideCorruptedChance ? PBEntities.CORRUPTED_END_CRYSTAL.get().create(level) : EntityType.END_CRYSTAL.create(level);
+        EntityType<? extends EndCrystal> crystalType = level.getRandom().nextFloat() < this.insideCorruptedChance ? PBEntities.CORRUPTED_END_CRYSTAL.get() : EntityType.END_CRYSTAL;
+        EndCrystal crystal = crystalType.create(level, EntitySpawnReason.TRIGGERED);
         crystal.setPos(crystalPos.getX() + .5, crystalPos.getY(), crystalPos.getZ() + .5);
         crystal.setShowBottom(true);
 

@@ -12,7 +12,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.dimension.end.EndDragonFight;
+import net.minecraft.world.level.dimension.end.EnderDragonFight;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 
@@ -51,13 +51,13 @@ public class CorruptedEndCrystalItem extends EndCrystalItem {
             endCrystal.setShowBottom(false);
             level.addFreshEntity(endCrystal);
             level.gameEvent(pContext.getPlayer(), GameEvent.ENTITY_PLACE, aboveClickedPos);
-            EndDragonFight enddragonfight = ((ServerLevel)level).getDragonFight();
+            EnderDragonFight enddragonfight = ((ServerLevel)level).getDragonFight();
             if (enddragonfight != null)
                 enddragonfight.tryRespawn();
         }
 
         pContext.getItemInHand().shrink(1);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
 
     }
 }

@@ -5,15 +5,17 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonSyntaxException;
 import insane96mcp.insanelib.InsaneLib;
 import insane96mcp.progressivebosses.utils.LogHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class WitherStatsReloadListener extends SimpleJsonResourceReloadListener {
+public class WitherStatsReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
     private static final Gson GSON = InsaneLib.createGsonBuilder().disableHtmlEscaping().create();
     public static final WitherStatsReloadListener INSTANCE;
 
@@ -24,15 +26,15 @@ public class WitherStatsReloadListener extends SimpleJsonResourceReloadListener 
     }
 
     public WitherStatsReloadListener() {
-        super(GSON, "progressivebosses/wither");
+        super(ExtraCodecs.JSON, FileToIdConverter.json("progressivebosses/wither"));
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager pResourceManager, ProfilerFiller pProfiler) {
+    protected void apply(Map<Identifier, JsonElement> map, ResourceManager pResourceManager, ProfilerFiller pProfiler) {
         STATS_MAP.clear();
         for (var entry : map.entrySet()) {
             try {
-                ResourceLocation name = entry.getKey();
+                Identifier name = entry.getKey();
                 String[] split = name.getPath().split("/");
                 if (split[split.length - 1].startsWith("_"))
                     continue;

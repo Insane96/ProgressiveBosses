@@ -3,7 +3,7 @@ package insane96mcp.progressivebosses.mixin;
 import insane96mcp.insanelib.core.ModNBTData;
 import insane96mcp.progressivebosses.module.dragon.data.MinionComponent;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.level.Level;

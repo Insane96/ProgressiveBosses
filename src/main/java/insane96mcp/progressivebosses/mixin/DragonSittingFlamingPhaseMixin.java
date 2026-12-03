@@ -56,7 +56,7 @@ public abstract class DragonSittingFlamingPhaseMixin extends AbstractDragonPhase
 		return DragonFeature.getDragonDefinition(this.dragon)
 				.flatMap(stats -> stats.getComponent(SittingAttackComponent.class))
 				.flatMap(component -> Optional.ofNullable(component.acidAmplifier))
-				.map(acidAmplifier -> new MobEffectInstance(MobEffects.HARM, 1, acidAmplifier.getIntValue(this.dragon)))
+				.map(acidAmplifier -> new MobEffectInstance(MobEffects.INSTANT_DAMAGE, 1, acidAmplifier.getIntValue(this.dragon)))
 				.orElse(pEffectInstance);
 	}
 

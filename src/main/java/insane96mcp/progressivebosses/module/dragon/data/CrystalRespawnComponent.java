@@ -6,7 +6,7 @@ import insane96mcp.insanelib.core.ModNBTData;
 import insane96mcp.progressivebosses.ProgressiveBosses;
 import insane96mcp.progressivebosses.module.dragon.phase.DragonCrystalRespawnPhase;
 import insane96mcp.progressivebosses.utils.Utils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.Entity;
@@ -22,9 +22,10 @@ import java.util.UUID;
 @JsonAdapter(CrystalRespawnComponent.Serializer.class)
 public class CrystalRespawnComponent implements DragonComponent, PhaseChanger {
 
-    public static final ResourceLocation DRAGON_PHANTOM = ProgressiveBosses.id("dragon_phantom");
-    public static final ResourceLocation PHANTOM_CRYSTAL = ProgressiveBosses.id("crystal");
-    public static final ResourceLocation LAST_RESPAWN_TAG = ProgressiveBosses.id("last_respawn");
+    public static final Identifier DRAGON_PHANTOM = ProgressiveBosses.id("dragon_phantom");
+    public static final Identifier PHANTOM_CRYSTAL = ProgressiveBosses.id("crystal");
+    public static final Identifier LAST_RESPAWN_TAG = ProgressiveBosses.id("last_respawn");
+    public static final Identifier CRYSTAL_DEATH = ProgressiveBosses.id("crystal_death");
 
     public DragonValue minRespawnChance;
     public DragonValue minRespawnChanceAtHealth;
@@ -50,18 +51,18 @@ public class CrystalRespawnComponent implements DragonComponent, PhaseChanger {
     }
 
     public static void tickCrystalPhantom(EntityTickEvent.Post event) {
-        if (event.getEntity().level().isClientSide
+        if (!(event.getEntity().level() instanceof ServerLevel level)
                 || event.getEntity().tickCount % 30 != 0
                 || !ModNBTData.contains(event.getEntity(), CrystalRespawnComponent.PHANTOM_CRYSTAL))
             return;
 
-        Entity crystal = ((ServerLevel)event.getEntity().level()).getEntity(ModNBTData.get(event.getEntity(), CrystalRespawnComponent.PHANTOM_CRYSTAL, UUID.class));
+        Entity crystal = level.getEntity(ModNBTData.get(event.getEntity(), CrystalRespawnComponent.PHANTOM_CRYSTAL, UUID.class));
         if (crystal == null || crystal.isRemoved()) {
-            if (!event.getEntity().getPersistentData().contains("crystal_death")) {
-                event.getEntity().getPersistentData().putLong("crystal_death", event.getEntity().level().getGameTime());
+            if (!ModNBTData.contains(event.getEntity(), CRYSTAL_DEATH)) {
+                ModNBTData.put(event.getEntity(), CRYSTAL_DEATH, level.getGameTime());
             }
-            else if (event.getEntity().level().getGameTime() - event.getEntity().getPersistentData().getLong("crystal_death") > 20 * 30) {
-                event.getEntity().kill();
+            else if (level.getGameTime() - ModNBTData.get(event.getEntity(), CRYSTAL_DEATH, Long.class) > 20 * 30) {
+                event.getEntity().kill(level);
             }
         }
     }

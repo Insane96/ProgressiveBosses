@@ -1,153 +1,99 @@
 package insane96mcp.progressivebosses.module.dragon.corruptedendcrystal;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import insane96mcp.progressivebosses.ProgressiveBosses;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.model.object.crystal.EndCrystalModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EndCrystalRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EndCrystalRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
+import net.minecraft.world.phys.Vec3;
 
-@OnlyIn(Dist.CLIENT)
-public class CorruptedEndCrystalRenderer extends EntityRenderer<CorruptedEndCrystal> {
-    private static final ResourceLocation END_CRYSTAL_LOCATION = ProgressiveBosses.id("textures/entity/corrupted_end_crystal/corrupted_end_crystal.png");
-    private static final RenderType RENDER_TYPE = RenderType.entityCutoutNoCull(END_CRYSTAL_LOCATION);
-    public static final ResourceLocation CRYSTAL_BEAM_LOCATION = ProgressiveBosses.id("textures/entity/corrupted_end_crystal/corrupted_end_crystal_beam.png");
-    public static final RenderType BEAM = RenderType.entitySmoothCutout(CRYSTAL_BEAM_LOCATION);
-    private static final float SIN_45 = (float)Math.sin((Math.PI / 4D));
-    private static final String GLASS = "glass";
-    private static final String BASE = "base";
-    private final ModelPart cube;
-    private final ModelPart glass;
-    private final ModelPart base;
+public class CorruptedEndCrystalRenderer extends EntityRenderer<CorruptedEndCrystal, EndCrystalRenderState> {
+    private static final Identifier END_CRYSTAL_LOCATION = ProgressiveBosses.id("textures/entity/corrupted_end_crystal/corrupted_end_crystal.png");
+    private static final Identifier CRYSTAL_BEAM_LOCATION = ProgressiveBosses.id("textures/entity/corrupted_end_crystal/corrupted_end_crystal_beam.png");
+    private static final RenderType BEAM = RenderTypes.endCrystalBeam(CRYSTAL_BEAM_LOCATION);
+    private final EndCrystalModel model;
 
-    public CorruptedEndCrystalRenderer(EntityRendererProvider.Context pContext) {
-        super(pContext);
+    public CorruptedEndCrystalRenderer(EntityRendererProvider.Context context) {
+        super(context);
         this.shadowRadius = 0.5F;
-        ModelPart modelpart = pContext.bakeLayer(ModelLayers.END_CRYSTAL);
-        this.glass = modelpart.getChild("glass");
-        this.cube = modelpart.getChild("cube");
-        this.base = modelpart.getChild("base");
+        this.model = new EndCrystalModel(context.bakeLayer(ModelLayers.END_CRYSTAL));
     }
 
-    public static LayerDefinition createBodyLayer() {
-        MeshDefinition meshdefinition = new MeshDefinition();
-        PartDefinition partdefinition = meshdefinition.getRoot();
-        partdefinition.addOrReplaceChild("glass", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -4.0F, -4.0F, 8.0F, 8.0F, 8.0F), PartPose.ZERO);
-        partdefinition.addOrReplaceChild("cube", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -4.0F, -4.0F, 8.0F, 8.0F, 8.0F), PartPose.ZERO);
-        partdefinition.addOrReplaceChild("base", CubeListBuilder.create().texOffs(0, 16).addBox(-6.0F, 0.0F, -6.0F, 12.0F, 4.0F, 12.0F), PartPose.ZERO);
-        return LayerDefinition.create(meshdefinition, 64, 32);
-    }
-
-    public void render(CorruptedEndCrystal pEntity, float pEntityYaw, float pPartialTicks, PoseStack pMatrixStack, MultiBufferSource pBuffer, int pPackedLight) {
-        pMatrixStack.pushPose();
-        float f = getY(pEntity, pPartialTicks);
-        float f1 = ((float)pEntity.time + pPartialTicks) * 3.0F;
-        VertexConsumer vertexconsumer = pBuffer.getBuffer(RENDER_TYPE);
-        pMatrixStack.pushPose();
-        pMatrixStack.scale(2.0F, 2.0F, 2.0F);
-        pMatrixStack.translate(0.0F, -0.5F, 0.0F);
-        int i = OverlayTexture.NO_OVERLAY;
-        if (pEntity.showsBottom()) {
-            this.base.render(pMatrixStack, vertexconsumer, pPackedLight, i);
+    @Override
+    public void submit(EndCrystalRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        poseStack.pushPose();
+        poseStack.scale(2.0F, 2.0F, 2.0F);
+        poseStack.translate(0.0F, -0.5F, 0.0F);
+        submitNodeCollector.submitModel(this.model, state, poseStack, END_CRYSTAL_LOCATION, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+        poseStack.popPose();
+        Vec3 beamOffset = state.beamOffset;
+        if (beamOffset != null) {
+            poseStack.translate(beamOffset);
+            submitCrystalBeams((float) -beamOffset.x, (float) -beamOffset.y + EndCrystalRenderer.getY(state.ageInTicks), (float) -beamOffset.z, state.ageInTicks, poseStack, submitNodeCollector, state.lightCoords);
         }
-
-        pMatrixStack.mulPose(Axis.YP.rotationDegrees(f1));
-        pMatrixStack.translate(0.0F, 1.5F + f / 2.0F, 0.0F);
-        pMatrixStack.mulPose((new Quaternionf()).setAngleAxis(((float)Math.PI / 3F), SIN_45, 0.0F, SIN_45));
-        this.glass.render(pMatrixStack, vertexconsumer, pPackedLight, i);
-        float f2 = 0.875F;
-        pMatrixStack.scale(0.875F, 0.875F, 0.875F);
-        pMatrixStack.mulPose((new Quaternionf()).setAngleAxis(((float)Math.PI / 3F), SIN_45, 0.0F, SIN_45));
-        pMatrixStack.mulPose(Axis.YP.rotationDegrees(f1));
-        this.glass.render(pMatrixStack, vertexconsumer, pPackedLight, i);
-        pMatrixStack.scale(0.875F, 0.875F, 0.875F);
-        pMatrixStack.mulPose((new Quaternionf()).setAngleAxis(((float)Math.PI / 3F), SIN_45, 0.0F, SIN_45));
-        pMatrixStack.mulPose(Axis.YP.rotationDegrees(f1));
-        this.cube.render(pMatrixStack, vertexconsumer, pPackedLight, i);
-        pMatrixStack.popPose();
-        pMatrixStack.popPose();
-        BlockPos blockpos = pEntity.getBeamTarget();
-        if (blockpos != null) {
-            float f3 = (float)blockpos.getX() + 0.5F;
-            float f4 = (float)blockpos.getY() + 0.5F;
-            float f5 = (float)blockpos.getZ() + 0.5F;
-            float f6 = (float)((double)f3 - pEntity.getX());
-            float f7 = (float)((double)f4 - pEntity.getY());
-            float f8 = (float)((double)f5 - pEntity.getZ());
-            pMatrixStack.translate(f6, f7, f8);
-            renderCrystalBeams(-f6, -f7 + f, -f8, pPartialTicks, pEntity.time, pMatrixStack, pBuffer, pPackedLight);
-        }
-
-        super.render(pEntity, pEntityYaw, pPartialTicks, pMatrixStack, pBuffer, pPackedLight);
+        super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
-    public static void renderCrystalBeams(float pX, float pY, float pZ, float pPartialTick, int pTickCount, PoseStack pPoseStack, MultiBufferSource pBuffer, int pPackedLight) {
-        float f = Mth.sqrt(pX * pX + pZ * pZ);
-        float triang = pX * pX + pY * pY + pZ * pZ;
-        float f1 = Mth.sqrt(triang);
-        pPoseStack.pushPose();
-        pPoseStack.translate(0.0F, 2.0F, 0.0F);
-        pPoseStack.mulPose(Axis.YP.rotation((float)(-Math.atan2((double)pZ, (double)pX)) - ((float)Math.PI / 2F)));
-        pPoseStack.mulPose(Axis.XP.rotation((float)(-Math.atan2((double)f, (double)pY)) - ((float)Math.PI / 2F)));
-        VertexConsumer vertexconsumer = pBuffer.getBuffer(BEAM);
-        float f2 = 0.0F - ((float)pTickCount + pPartialTick) * 0.01F;
-        float f3 = Mth.sqrt(triang) / 32.0F - ((float)pTickCount + pPartialTick) * 0.01F;
-        int i = 8;
-        float f4 = 0.0F;
-        float f5 = 0.75F;
-        float f6 = 0.0F;
-        PoseStack.Pose posestack$pose = pPoseStack.last();
-        Matrix4f matrix4f = posestack$pose.pose();
+    /// Same as {@link net.minecraft.client.renderer.entity.EnderDragonRenderer#submitCrystalBeams} but with the corrupted texture
+    public static void submitCrystalBeams(float deltaX, float deltaY, float deltaZ, float timeInTicks, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords) {
+        float horizontalLength = Mth.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+        float length = Mth.sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
+        poseStack.pushPose();
+        poseStack.translate(0.0F, 2.0F, 0.0F);
+        poseStack.mulPose(Axis.YP.rotation((float) (-Math.atan2(deltaZ, deltaX)) - (float) (Math.PI / 2)));
+        poseStack.mulPose(Axis.XP.rotation((float) (-Math.atan2(horizontalLength, deltaY)) - (float) (Math.PI / 2)));
+        float v0 = -timeInTicks * 0.01F;
+        float v1 = length / 32.0F - timeInTicks * 0.01F;
+        submitNodeCollector.submitCustomGeometry(poseStack, BEAM, (pose, buffer) -> {
+            float lastSin = 0.0F;
+            float lastCos = 0.75F;
+            float lastU = 0.0F;
 
-        for(int j = 1; j <= 8; ++j) {
-            float f7 = Mth.sin((float)j * ((float)Math.PI * 2F) / 8.0F) * 0.75F;
-            float f8 = Mth.cos((float)j * ((float)Math.PI * 2F) / 8.0F) * 0.75F;
-            float f9 = (float)j / 8.0F;
-            vertexconsumer.addVertex(matrix4f, f4 * 0.2F, f5 * 0.2F, 0.0F).setColor(0, 0, 0, 255).setUv(f6, f2).setOverlay(OverlayTexture.NO_OVERLAY).setLight(pPackedLight).setNormal(posestack$pose, 0.0F, -1.0F, 0.0F);
-            vertexconsumer.addVertex(matrix4f, f4, f5, f1).setColor(255, 255, 255, 255).setUv(f6, f3).setOverlay(OverlayTexture.NO_OVERLAY).setLight(pPackedLight).setNormal(posestack$pose, 0.0F, -1.0F, 0.0F);
-            vertexconsumer.addVertex(matrix4f, f7, f8, f1).setColor(255, 255, 255, 255).setUv(f9, f3).setOverlay(OverlayTexture.NO_OVERLAY).setLight(pPackedLight).setNormal(posestack$pose, 0.0F, -1.0F, 0.0F);
-            vertexconsumer.addVertex(matrix4f, f7 * 0.2F, f8 * 0.2F, 0.0F).setColor(0, 0, 0, 255).setUv(f9, f2).setOverlay(OverlayTexture.NO_OVERLAY).setLight(pPackedLight).setNormal(posestack$pose, 0.0F, -1.0F, 0.0F);
-            f4 = f7;
-            f5 = f8;
-            f6 = f9;
-        }
-
-        pPoseStack.popPose();
+            for (int i = 1; i <= 8; i++) {
+                float sin = Mth.sin(i * (float) (Math.PI * 2) / 8.0F) * 0.75F;
+                float cos = Mth.cos(i * (float) (Math.PI * 2) / 8.0F) * 0.75F;
+                float u = i / 8.0F;
+                buffer.addVertex(pose, lastSin * 0.2F, lastCos * 0.2F, 0.0F).setColor(0xFF000000).setUv(lastU, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(lightCoords).setNormal(pose, 0.0F, -1.0F, 0.0F);
+                buffer.addVertex(pose, lastSin, lastCos, length).setColor(0xFFFFFFFF).setUv(lastU, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(lightCoords).setNormal(pose, 0.0F, -1.0F, 0.0F);
+                buffer.addVertex(pose, sin, cos, length).setColor(0xFFFFFFFF).setUv(u, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(lightCoords).setNormal(pose, 0.0F, -1.0F, 0.0F);
+                buffer.addVertex(pose, sin * 0.2F, cos * 0.2F, 0.0F).setColor(0xFF000000).setUv(u, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(lightCoords).setNormal(pose, 0.0F, -1.0F, 0.0F);
+                lastSin = sin;
+                lastCos = cos;
+                lastU = u;
+            }
+        });
+        poseStack.popPose();
     }
 
-    public static float getY(CorruptedEndCrystal pEndCrystal, float pPartialTick) {
-        float f = (float)pEndCrystal.time + pPartialTick;
-        float f1 = Mth.sin(f * 0.2F) / 2.0F + 0.5F;
-        f1 = (f1 * f1 + f1) * 0.4F;
-        return f1 - 1.4F;
+    @Override
+    public EndCrystalRenderState createRenderState() {
+        return new EndCrystalRenderState();
     }
 
-    /**
-     * Returns the location of an entity's texture.
-     */
-    public ResourceLocation getTextureLocation(CorruptedEndCrystal pEntity) {
-        return END_CRYSTAL_LOCATION;
+    @Override
+    public void extractRenderState(CorruptedEndCrystal entity, EndCrystalRenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.ageInTicks = entity.time + partialTicks;
+        state.showsBottom = entity.showsBottom();
+        BlockPos beamTarget = entity.getBeamTarget();
+        state.beamOffset = beamTarget != null ? Vec3.atCenterOf(beamTarget).subtract(entity.getPosition(partialTicks)) : null;
     }
 
-    public boolean shouldRender(CorruptedEndCrystal pLivingEntity, Frustum pCamera, double pCamX, double pCamY, double pCamZ) {
-        return super.shouldRender(pLivingEntity, pCamera, pCamX, pCamY, pCamZ) || pLivingEntity.getBeamTarget() != null;
+    @Override
+    public boolean shouldRender(CorruptedEndCrystal entity, Frustum frustum, double camX, double camY, double camZ) {
+        return super.shouldRender(entity, frustum, camX, camY, camZ) || entity.getBeamTarget() != null;
     }
 }

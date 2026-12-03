@@ -8,7 +8,7 @@ import insane96mcp.progressivebosses.event.DragonPhaseEvent;
 import insane96mcp.progressivebosses.event.PBEventFactory;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.module.dragon.phase.DragonBlastAttackPhase;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance;
@@ -28,8 +28,8 @@ public class BlastAttackComponent implements DragonComponent, PhaseChanger {
     public int timeBeforeTakeoff;
     public DragonValue cooldown;
 
-    public static final ResourceLocation LAST_BLAST_TAG = ProgressiveBosses.id("last_blast");
-    private static final ResourceLocation FORCE_BLAST_TAG = ProgressiveBosses.id("force_blast");
+    public static final Identifier LAST_BLAST_TAG = ProgressiveBosses.id("last_blast");
+    private static final Identifier FORCE_BLAST_TAG = ProgressiveBosses.id("force_blast");
 
     public static boolean isForcedToBlast(EnderDragon dragon) {
         return ModNBTData.get(dragon, FORCE_BLAST_TAG, Boolean.class);

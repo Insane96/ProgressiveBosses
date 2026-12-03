@@ -56,7 +56,7 @@
         "below_half_health": [
             {
                 "id": "progressivebosses:wither_armor",
-                "attribute": "minecraft:generic.armor",
+                "attribute": "minecraft:armor",
                 "amount": 15,
                 "operation": "add_value"
             }

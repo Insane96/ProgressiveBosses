@@ -1,6 +1,7 @@
 {
     "pack": {
         "description": "Change Corrupted end crystal base to be the same as Endergetic ones",
-        "pack_format": 15
+        "min_format": 84,
+        "max_format": 84
     }
 }

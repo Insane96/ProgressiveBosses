@@ -19,7 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -78,7 +78,7 @@ public class PBWitherSkull extends AbstractHurtingProjectile {
                 if (owner instanceof PBWither wither)
                     damage = wither.stats.attack.skullDamage;
                 DamageSource damageSource = this.damageSources().source(DAMAGE_TYPE, this, livingOwner);
-                hasHurtEntity = entityHit.hurt(damageSource, damage);
+                hasHurtEntity = entityHit.hurtServer(serverLevel, damageSource, damage);
                 if (hasHurtEntity) {
                     if (entityHit.isAlive()) {
                         EnchantmentHelper.doPostAttackEffects(serverLevel, entityHit, damageSource);
@@ -88,12 +88,12 @@ public class PBWitherSkull extends AbstractHurtingProjectile {
                         if (owner instanceof PBWither wither)
                             heal = wither.stats.attack.healOnSkullKill;
                         livingOwner.heal(heal);
-                        this.createWitherRose(entityHit);
+                        this.createWitherRose(serverLevel, entityHit);
                     }
                 }
             }
             else {
-                hasHurtEntity = entityHit.hurt(this.damageSources().magic(), 5.0F);
+                hasHurtEntity = entityHit.hurtServer(serverLevel, this.damageSources().magic(), 5.0F);
             }
 
             if (hasHurtEntity && entityHit instanceof LivingEntity livingEntityHit) {
@@ -115,7 +115,7 @@ public class PBWitherSkull extends AbstractHurtingProjectile {
      */
     protected void onHit(HitResult pResult) {
         super.onHit(pResult);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.level().explode(this, this.getX(), this.getY(), this.getZ(), this.isDangerous() ? 1.5f : 1f, false, Level.ExplosionInteraction.MOB);
             this.discard();
         }
@@ -129,14 +129,15 @@ public class PBWitherSkull extends AbstractHurtingProjectile {
     /**
      * Called when the entity is attacked.
      */
-    public boolean hurt(DamageSource pSource, float pAmount) {
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource pSource, float pAmount) {
         if (this.isDangerous() && !(pSource.getDirectEntity() instanceof PBWitherSkull)) {
             Entity attacker = pSource.getEntity();
             if (attacker == null)
                 return false;
             this.markHurt();
             this.setDeltaMovement(attacker.getLookAngle().scale(1.5));
-            this.hasImpulse = true;
+            this.needsSync = true;
             this.setOwner(attacker);
             return true;
         }
@@ -167,11 +168,11 @@ public class PBWitherSkull extends AbstractHurtingProjectile {
         return false;
     }
 
-    public void createWitherRose(Entity entityHit) {
-        if (entityHit.getType().is(NO_WITHER_ROSE) || !(entityHit instanceof LivingEntity))
+    public void createWitherRose(ServerLevel level, Entity entityHit) {
+        if (entityHit.is(NO_WITHER_ROSE) || !(entityHit instanceof LivingEntity))
             return;
         boolean hasPlacedRose = false;
-        if (EventHooks.canEntityGrief(this.level(), this.originalOwner)) {
+        if (EventHooks.canEntityGrief(level, this.originalOwner)) {
             BlockPos blockpos = entityHit.blockPosition();
             BlockState blockstate = Blocks.WITHER_ROSE.defaultBlockState();
             if (this.level().isEmptyBlock(blockpos) && blockstate.canSurvive(this.level(), blockpos)) {

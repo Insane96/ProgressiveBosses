@@ -5,7 +5,7 @@ import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.storage.loot.LootTable;
 
@@ -14,7 +14,7 @@ import java.util.ArrayList;
 
 @JsonAdapter(ElderGuardianStats.Serializer.class)
 public class ElderGuardianStats {
-    private static final ResourceKey<LootTable> VANILLA_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace("entities/elder_guardian"));
+    private static final ResourceKey<LootTable> VANILLA_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("entities/elder_guardian"));
 
     public int level;
     public float bonusDamage;
@@ -46,8 +46,8 @@ public class ElderGuardianStats {
         @Override
         public ElderGuardianStats deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
             JsonObject jObject = json.getAsJsonObject();
-            String sLootTable = GsonHelper.getAsString(jObject, "loot_table", VANILLA_LOOT_TABLE.location().getPath());
-            ResourceKey<LootTable> lootTable = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(sLootTable));
+            String sLootTable = GsonHelper.getAsString(jObject, "loot_table", VANILLA_LOOT_TABLE.identifier().getPath());
+            ResourceKey<LootTable> lootTable = ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(sLootTable));
             return new ElderGuardianStats(GsonHelper.getAsInt(jObject, "level"),
                     GsonHelper.getAsFloat(jObject, "bonus_damage"),
                     GsonHelper.getAsInt(jObject, "attack_duration"),
@@ -73,7 +73,7 @@ public class ElderGuardianStats {
             jObject.addProperty("regen_on_attack", src.regenOnAttack);
             jObject.addProperty("xp_dropped", src.xpDropped);
             if (!src.lootTable.equals(VANILLA_LOOT_TABLE))
-                jObject.addProperty("loot_table", src.lootTable.location().toString());
+                jObject.addProperty("loot_table", src.lootTable.identifier().toString());
             return jObject;
         }
     }

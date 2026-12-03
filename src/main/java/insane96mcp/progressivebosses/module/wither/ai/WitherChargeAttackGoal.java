@@ -92,9 +92,8 @@ public class WitherChargeAttackGoal extends Goal {
 				playersNearby = this.wither.level().getEntitiesOfClass(Player.class, this.wither.getBoundingBox().inflate(64f));
 				if (!playersNearby.isEmpty())
 					target = playersNearby.get(this.wither.getRandom().nextInt(playersNearby.size()));
-				//target = this.wither.level().getNearestPlayer(this.wither.getX(), this.wither.getY(), this.wither.getZ(), 64d, true);
 			}
-			else if (target != null) {
+			if (target != null) {
 				this.wither.lookAt(target, 30f, 30f);
 				this.targetPos = target.position().add(0, -1.5d, 0);
 				Vec3 forward = this.targetPos.subtract(this.wither.position()).normalize();
@@ -153,7 +152,7 @@ public class WitherChargeAttackGoal extends Goal {
 				((ServerLevel) this.wither.level()).sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.wither.getX(), this.wither.getY(), this.wither.getZ(), 2, 0f, 0f, 0f, 1f);
 				AABB axisAlignedBB = this.wither.getBoundingBox().inflate(2f, 1.5f, 2f).inflate(1.5f);
 				Stream<BlockPos> blocks = BlockPos.betweenClosedStream(axisAlignedBB);
-				if (EventHooks.canEntityGrief(wither.level(), wither)) {
+				if (EventHooks.canEntityGrief((ServerLevel) wither.level(), wither)) {
 					blocks.forEach(blockPos -> {
 						BlockState state = wither.level().getBlockState(blockPos);
 						if (this.wither.canDestroyBlock(blockPos, state)
@@ -184,7 +183,7 @@ public class WitherChargeAttackGoal extends Goal {
 				AABB axisAlignedBB = this.wither.getBoundingBox().inflate(2f, 1.5f, 2f);
 				Stream<BlockPos> blocks = BlockPos.betweenClosedStream(axisAlignedBB);
 				AtomicBoolean hasBrokenBlocks = new AtomicBoolean(false);
-				if (EventHooks.canEntityGrief(wither.level(), wither)) {
+				if (EventHooks.canEntityGrief((ServerLevel) wither.level(), wither)) {
 					blocks.forEach(blockPos -> {
 						BlockState state = wither.level().getBlockState(blockPos);
 						if (this.wither.canDestroyBlock(blockPos, state)

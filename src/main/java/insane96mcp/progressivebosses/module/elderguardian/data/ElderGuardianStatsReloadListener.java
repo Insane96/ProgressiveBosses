@@ -5,15 +5,17 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonSyntaxException;
 import insane96mcp.progressivebosses.utils.LogHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class ElderGuardianStatsReloadListener extends SimpleJsonResourceReloadListener {
+public class ElderGuardianStatsReloadListener extends SimpleJsonResourceReloadListener<JsonElement> {
     private static final Gson GSON = (new GsonBuilder()).setPrettyPrinting().disableHtmlEscaping().create();
     public static final ElderGuardianStatsReloadListener INSTANCE;
 
@@ -24,15 +26,15 @@ public class ElderGuardianStatsReloadListener extends SimpleJsonResourceReloadLi
     }
 
     public ElderGuardianStatsReloadListener() {
-        super(GSON, "progressivebosses/elder_guardian");
+        super(ExtraCodecs.JSON, FileToIdConverter.json("progressivebosses/elder_guardian"));
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager pResourceManager, ProfilerFiller pProfiler) {
+    protected void apply(Map<Identifier, JsonElement> map, ResourceManager pResourceManager, ProfilerFiller pProfiler) {
         STATS_MAP.clear();
         for (var entry : map.entrySet()) {
             try {
-                ResourceLocation name = entry.getKey();
+                Identifier name = entry.getKey();
                 String[] split = name.getPath().split("/");
                 if (split[split.length - 1].startsWith("_"))
                     continue;

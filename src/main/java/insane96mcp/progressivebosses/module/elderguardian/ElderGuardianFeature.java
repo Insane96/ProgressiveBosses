@@ -8,23 +8,25 @@ import insane96mcp.insanelib.core.feature.Module;
 import insane96mcp.insanelib.core.feature.config.Config;
 import insane96mcp.insanelib.util.MCUtils;
 import insane96mcp.progressivebosses.ProgressiveBosses;
-import insane96mcp.progressivebosses.mixin.accessor.ExplosionAccessor;
+import insane96mcp.progressivebosses.mixin.accessor.ServerExplosionAccessor;
 import insane96mcp.progressivebosses.mixin.accessor.MobAccessor;
 import insane96mcp.progressivebosses.module.PBModules;
 import insane96mcp.progressivebosses.module.elderguardian.data.ElderGuardianStats;
 import insane96mcp.progressivebosses.module.elderguardian.data.ElderGuardianStatsReloadListener;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -37,7 +39,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -57,14 +59,15 @@ import java.util.Optional;
 
 @LoadFeature(module = PBModules.ELDER_GUARDIAN)
 public class ElderGuardianFeature extends Feature {
-	public static final ResourceLocation ELDER_MINION_BONUS = ProgressiveBosses.id("elder_minion_bonus");
+	public static final Identifier ELDER_MINION_BONUS = ProgressiveBosses.id("elder_minion_bonus");
 
-	public static ResourceLocation ELDER_MINION = ProgressiveBosses.id("elder_minion");
+	public static Identifier ELDER_MINION = ProgressiveBosses.id("elder_minion");
+	private static final ResourceKey<LootTable> ELDER_MINION_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE, ProgressiveBosses.id("entities/elder_minion"));
 
-	public static ResourceLocation LEVEL;
-	public static ResourceLocation PREVIOUSLY_NEAR_ELDER_GUARDIAN;
-	public static ResourceLocation ADVENTURE_MESSAGE;
-	public static ResourceLocation ELDER_MINION_COOLDOWN;
+	public static Identifier LEVEL;
+	public static Identifier PREVIOUSLY_NEAR_ELDER_GUARDIAN;
+	public static Identifier ADVENTURE_MESSAGE;
+	public static Identifier ELDER_MINION_COOLDOWN;
 	public static String APPROACHING_ELDER_GUARDIAN = ProgressiveBosses.lang("elder_guardian.approach");
 
 	@Config(description = "If true, the player will not be able to break blocks when an Elder Guardian is nearby. This also removes Mining Fatigue.")
@@ -140,7 +143,7 @@ public class ElderGuardianFeature extends Feature {
 		boolean nearElderGuardian = !event.getLevel().getEntitiesOfClass(ElderGuardian.class, event.getExplosion().getIndirectSourceEntity().getBoundingBox().inflate(adventureRange)).isEmpty();
 		if (nearElderGuardian) {
 			event.setCanceled(true);
-			event.getLevel().explode(event.getExplosion().getIndirectSourceEntity(), event.getExplosion().center().x, event.getExplosion().center().y, event.getExplosion().center().z, event.getExplosion().radius(), ((ExplosionAccessor) event.getExplosion()).isFire(), Level.ExplosionInteraction.NONE);
+			event.getLevel().explode(event.getExplosion().getIndirectSourceEntity(), event.getExplosion().center().x, event.getExplosion().center().y, event.getExplosion().center().z, event.getExplosion().radius(), ((ServerExplosionAccessor) event.getExplosion()).isFire(), Level.ExplosionInteraction.NONE);
 		}
 	}
 
@@ -167,8 +170,8 @@ public class ElderGuardianFeature extends Feature {
 
 	/// Elder Guardians from (trial) spawners are not part of the progression
 	public static boolean isFromSpawner(ElderGuardian elderGuardian) {
-		return elderGuardian.getSpawnType() == MobSpawnType.SPAWNER
-				|| elderGuardian.getSpawnType() == MobSpawnType.TRIAL_SPAWNER;
+		return elderGuardian.getSpawnType() == EntitySpawnReason.SPAWNER
+				|| elderGuardian.getSpawnType() == EntitySpawnReason.TRIAL_SPAWNER;
 	}
 
     public static byte getGuardianLvl(ElderGuardian elderGuardian) {
@@ -177,7 +180,7 @@ public class ElderGuardianFeature extends Feature {
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void onSpawn(EntityJoinLevelEvent event) {
-		if (event.getLevel().isClientSide
+		if (event.getLevel().isClientSide()
 				|| !this.isEnabled()
 				|| !(event.getEntity() instanceof ElderGuardian elderGuardian)
                 || isFromSpawner(elderGuardian))
@@ -203,7 +206,7 @@ public class ElderGuardianFeature extends Feature {
 
 	@SubscribeEvent
 	public void onDamageDealt(LivingDamageEvent.Pre event) {
-		if (event.getEntity().level().isClientSide
+		if (event.getEntity().level().isClientSide()
 				|| !this.isEnabled()
 				|| !(event.getSource().getEntity() instanceof ElderGuardian elderGuardian))
 			return;
@@ -237,7 +240,7 @@ public class ElderGuardianFeature extends Feature {
 			elderGuardian.setAbsorptionAmount(oElderGuardianStats.get().absorption);
 		}
 
-		((MobAccessor) elderGuardian).setLootTable(oElderGuardianStats.get().lootTable);
+		((MobAccessor) elderGuardian).setLootTable(Optional.ofNullable(oElderGuardianStats.get().lootTable));
 	}
 
 	/*
@@ -245,7 +248,7 @@ public class ElderGuardianFeature extends Feature {
 	 */
 	@SubscribeEvent
 	public void update(EntityTickEvent.Post event) {
-		if (event.getEntity().level().isClientSide
+		if (event.getEntity().level().isClientSide()
 				|| !this.isEnabled()
 				|| !(event.getEntity() instanceof ElderGuardian elderGuardian))
 			return;
@@ -291,7 +294,7 @@ public class ElderGuardianFeature extends Feature {
 
 		elderMinion.setPos(pos.x, pos.y, pos.z);
 		elderMinion.setCustomName(Component.translatable(Util.makeDescriptionId("entity", ELDER_MINION)));
-		((MobAccessor) elderMinion).setLootTable(BuiltInLootTables.EMPTY);
+		((MobAccessor) elderMinion).setLootTable(Optional.of(ELDER_MINION_LOOT_TABLE));
 
 		MCUtils.applyModifier(elderMinion, NeoForgeMod.SWIM_SPEED, ELDER_MINION_BONUS, 2d, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		MCUtils.applyModifier(elderMinion, Attributes.MAX_HEALTH, ELDER_MINION_BONUS, -0.5d, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
@@ -304,7 +307,7 @@ public class ElderGuardianFeature extends Feature {
 			goalsToRemove.add(prioritizedGoal.getGoal());
 		}
 
-		goalsToRemove.forEach(elderMinion.goalSelector::removeGoal);
+		goalsToRemove.forEach(elderMinion.targetSelector::removeGoal);
 		elderMinion.targetSelector.addGoal(1, new ILNearestAttackableTargetGoal<>(elderMinion, Player.class, false).setIgnoreLineOfSight());
 
 		world.addFreshEntity(elderMinion);

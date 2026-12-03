@@ -14,11 +14,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class PBBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.Blocks.createBlocks(ProgressiveBosses.MOD_ID);
 
-    public static final DeferredBlock<CorruptedSoulSand> CORRUPTED_SOUL_SAND = BLOCKS.register("corrupted_soul_sand", () -> new CorruptedSoulSand(BlockBehaviour.Properties.ofFullCopy(Blocks.SOUL_SAND)));
+    public static final DeferredBlock<CorruptedSoulSand> CORRUPTED_SOUL_SAND = BLOCKS.registerBlock("corrupted_soul_sand", CorruptedSoulSand::new, () -> BlockBehaviour.Properties.ofFullCopy(Blocks.SOUL_SAND));
 
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, ProgressiveBosses.MOD_ID);
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CorruptedSoulSandBlockEntity>> CORRUPTED_SOUL_SAND_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register("corrupted_soul_sand", () -> BlockEntityType.Builder.of(CorruptedSoulSandBlockEntity::new, CORRUPTED_SOUL_SAND.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CorruptedSoulSandBlockEntity>> CORRUPTED_SOUL_SAND_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register("corrupted_soul_sand", () -> new BlockEntityType<>(CorruptedSoulSandBlockEntity::new, CORRUPTED_SOUL_SAND.get()));
 
 
 }

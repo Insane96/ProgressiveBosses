@@ -10,10 +10,12 @@ import insane96mcp.progressivebosses.setup.PBEntities;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -32,8 +34,8 @@ import java.util.List;
 
 @LoadFeature(module = PBModules.WITHER)
 public class WitherFeature extends Feature {
-	public static final TagKey<Item> WITHER_INVULNERABLE = ItemTags.create(ResourceLocation.fromNamespaceAndPath(ProgressiveBosses.MOD_ID, "wither_invulnerable"));
-	public static final TagKey<Item> WORLD_INVULNERABLE = ItemTags.create(ResourceLocation.fromNamespaceAndPath(ProgressiveBosses.MOD_ID, "world_invulnerable"));
+	public static final TagKey<Item> WITHER_INVULNERABLE = ItemTags.create(Identifier.fromNamespaceAndPath(ProgressiveBosses.MOD_ID, "wither_invulnerable"));
+	public static final TagKey<Item> WORLD_INVULNERABLE = ItemTags.create(Identifier.fromNamespaceAndPath(ProgressiveBosses.MOD_ID, "world_invulnerable"));
 
 	@Config(description = "If true, Wither can charge any entity and not just players.")
 	public static Boolean allowChargingNonPlayers = false;
@@ -48,12 +50,13 @@ public class WitherFeature extends Feature {
 	@SubscribeEvent
 	public void onVanillaWitherSpawn(EntityJoinLevelEvent event) {
 		if (!this.isEnabled()
+				|| event.getLevel().isClientSide()
 				|| !(event.getEntity() instanceof WitherBoss witherBoss))
 			return;
 
-		PBWither wither = PBEntities.WITHER.get().create(event.getLevel());
+		PBWither wither = PBEntities.WITHER.get().create(event.getLevel(), EntitySpawnReason.CONVERSION);
 		if (wither != null) {
-			wither.moveTo(witherBoss.position());
+			wither.snapTo(witherBoss.position());
 			wither.yBodyRot = witherBoss.yBodyRot;
 			wither.makeInvulnerable();
 			wither.setLvl(0);
@@ -77,11 +80,11 @@ public class WitherFeature extends Feature {
 	@SubscribeEvent
 	public void onEntityDeath(LivingDeathEvent event) {
 		if (!(event.getSource().getEntity() instanceof PBWither wither)
-				|| event.getEntity().level().isClientSide)
+				|| !(event.getEntity().level() instanceof ServerLevel level))
 			return;
 
 		boolean hasPlacedRose = false;
-		if (EventHooks.canEntityGrief(event.getEntity().level(), wither)) {
+		if (EventHooks.canEntityGrief(level, wither)) {
 			BlockPos blockpos = event.getEntity().blockPosition();
 			BlockState blockstate = Blocks.WITHER_ROSE.defaultBlockState();
 			if (event.getEntity().level().isEmptyBlock(blockpos) && blockstate.canSurvive(event.getEntity().level(), blockpos)) {

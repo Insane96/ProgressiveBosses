@@ -85,7 +85,7 @@ public class WitherMinionStats {
                 if (y != -1)
                     break;
             }
-            if (y <= wither.level().getMinBuildHeight())
+            if (y <= wither.level().getMinY())
                 continue;
 
             WitherMinion.create(new Vec3(x + 0.5, y + 0.5, z + 0.5), wither);

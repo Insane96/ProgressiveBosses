@@ -6,6 +6,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 
 public class CorruptedSoulSandBlockEntity extends BlockEntity {
     int lvl;
@@ -24,14 +26,14 @@ public class CorruptedSoulSandBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag pTag, HolderLookup.Provider registries) {
-        super.loadAdditional(pTag, registries);
-        this.lvl = pTag.getInt("lvl");
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.lvl = input.getIntOr("lvl", 0);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag pTag, HolderLookup.Provider registries) {
-        super.saveAdditional(pTag, registries);
-        pTag.putInt("lvl", this.lvl);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("lvl", this.lvl);
     }
 }

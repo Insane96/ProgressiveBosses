@@ -7,25 +7,25 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import insane96mcp.progressivebosses.mixin.accessor.MobAccessor;
 import insane96mcp.progressivebosses.module.dragon.DragonFeature;
 import insane96mcp.progressivebosses.module.dragon.data.*;
 import insane96mcp.progressivebosses.module.dragon.phase.DragonBlastAttackPhase;
 import insane96mcp.progressivebosses.module.dragon.phase.DragonCrystalRespawnPhase;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.loot.LootTable;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -54,7 +54,7 @@ public abstract class EnderDragonMixin extends Mob {
 
 	@Shadow public abstract EnderDragonPhaseManager getPhaseManager();
 
-	@Shadow(remap = false) private @org.jetbrains.annotations.Nullable Player unlimitedLastHurtByPlayer;
+
 
 	@Shadow @Final private EnderDragonPart tail1;
 
@@ -69,13 +69,13 @@ public abstract class EnderDragonMixin extends Mob {
 		return 1.5f;
 	}
 
-	@WrapOperation(at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;reallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"), method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z")
-	private boolean progressivebosses$preventDyingInPlaceWhenRespawningCrystals(EnderDragon instance, DamageSource pDamageSource, float pAmount, Operation<Boolean> original) {
+	@WrapOperation(at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;reallyHurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)V"), method = "hurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/boss/enderdragon/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z")
+	private void progressivebosses$preventDyingInPlaceWhenRespawningCrystals(EnderDragon instance, ServerLevel level, DamageSource pDamageSource, float pAmount, Operation<Void> original) {
 		if (this.isDeadOrDying() && instance.getPhaseManager().getCurrentPhase().getPhase().equals(DragonCrystalRespawnPhase.getPhaseType())) {
 			instance.setHealth(1.0F);
 			instance.getPhaseManager().setPhase(EnderDragonPhase.DYING);
 		}
-		return original.call(instance, pDamageSource, pAmount);
+		original.call(instance, level, pDamageSource, pAmount);
 	}
 
 	@WrapOperation(method = "knockBack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;push(DDD)V"))
@@ -95,7 +95,7 @@ public abstract class EnderDragonMixin extends Mob {
 	@Definition(id = "entity", local = @Local(type = Entity.class))
 	@Definition(id = "LivingEntity", type = LivingEntity.class)
 	@Expression("entity instanceof LivingEntity")
-	@WrapOperation(method = "hurt(Ljava/util/List;)V", at = @At(value = "MIXINEXTRAS:EXPRESSION"))
+	@WrapOperation(method = "hurt(Lnet/minecraft/server/level/ServerLevel;Ljava/util/List;)V", at = @At(value = "MIXINEXTRAS:EXPRESSION"))
 	public boolean progressivebosses$headOnTryHurtEntity(Object object, Operation<Boolean> original, @Local Entity entity) {
 		if (!DragonFeature.areFixesEnabled())
 			return original.call(object);
@@ -127,7 +127,7 @@ public abstract class EnderDragonMixin extends Mob {
 				.orElse(original);
 	}
 
-	@ModifyExpressionValue(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "CONSTANT", args = "floatValue=0.25f"))
+	@ModifyExpressionValue(method = "hurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/boss/enderdragon/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "CONSTANT", args = "floatValue=0.25f"))
 	public float progressivebosses$maxSittingDamageReceived(float original) {
 		return DragonFeature.getDragonDefinition((EnderDragon) (Object) this)
 				.flatMap(stats -> stats.getComponent(SittingAttackComponent.class))
@@ -137,7 +137,7 @@ public abstract class EnderDragonMixin extends Mob {
 	}
 
 	@ModifyExpressionValue(method = "onCrystalDestroyed", at = @At(value = "CONSTANT", args = "floatValue=10.0"))
-	public float progressivebosses$attachedCrystalDamage(float original, EndCrystal pCrystal, BlockPos pPos, DamageSource pDamageSource) {
+	public float progressivebosses$attachedCrystalDamage(float original, ServerLevel level, EndCrystal pCrystal, BlockPos pPos, DamageSource pDamageSource) {
 		if (!pCrystal.showsBottom())
 			return original;
 		return DragonFeature.getDragonDefinition((EnderDragon) (Object) this)
@@ -164,30 +164,34 @@ public abstract class EnderDragonMixin extends Mob {
 	@Unique
 	private DamageSource progressivebosses$killerDamageSource;
 
-	@Inject(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhaseManager;setPhase(Lnet/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase;)V", shift = At.Shift.AFTER, ordinal = 0))
-	public void progressivebosses$storeKillerDamageSource(EnderDragonPart pPart, DamageSource pSource, float pDamage, CallbackInfoReturnable<Boolean> cir) {
-		this.progressivebosses$killerDamageSource = pSource;
+	// Not injected where the DYING phase is set as that's skipped when the dragon is killed while sitting
+	@Inject(method = "hurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/boss/enderdragon/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;reallyHurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)V", shift = At.Shift.AFTER))
+	public void progressivebosses$storeKillerDamageSource(ServerLevel level, EnderDragonPart pPart, DamageSource pSource, float pDamage, CallbackInfoReturnable<Boolean> cir) {
+		if (this.isDeadOrDying())
+			this.progressivebosses$killerDamageSource = pSource;
 	}
 
 	@Inject(method = "tickDeath", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ExperienceOrb;award(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V", shift = At.Shift.AFTER, ordinal = 1))
 	public void progressivebosses$dropDeathLoot(CallbackInfo ci) {
-		if (progressivebosses$killerDamageSource == null)
+		if (!(this.level() instanceof ServerLevel level))
 			return;
-		((MobAccessor) this).setLootTable(DragonFeature.getDragonDefinition((EnderDragon) (Object) this)
+		// The damage source is not saved, so it's missing if the world is reloaded while the dragon is dying
+		DamageSource damageSource = this.progressivebosses$killerDamageSource != null ? this.progressivebosses$killerDamageSource : this.damageSources().generic();
+		ResourceKey<LootTable> lootTable = DragonFeature.getDragonDefinition((EnderDragon) (Object) this)
 				.flatMap(definition -> definition.getComponent(LootComponent.class))
 				.map(lootComponent -> lootComponent.lootTable)
-				.orElse(LootComponent.VANILLA_LOOT_TABLE));
-		this.dropFromLootTable(progressivebosses$killerDamageSource, false);
+				.orElse(LootComponent.VANILLA_LOOT_TABLE);
+		this.dropFromLootTable(level, damageSource, false, lootTable);
 	}
 
-	@ModifyVariable(method = "hurt(Lnet/minecraft/world/entity/boss/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "STORE", ordinal = 0), argsOnly = true)
-	public float progressivebosses$bodyPartDamageMultiplier(float original, EnderDragonPart part, DamageSource source, float amount) {
+	@ModifyVariable(method = "hurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/boss/enderdragon/EnderDragonPart;Lnet/minecraft/world/damagesource/DamageSource;F)Z", at = @At(value = "STORE", ordinal = 0), argsOnly = true)
+	public float progressivebosses$bodyPartDamageMultiplier(float original, ServerLevel level, EnderDragonPart part, DamageSource source, float amount) {
 		if (!part.name.equals("wing") && !part.name.equals("neck") && !part.name.equals("tail"))
 			return original;
 		return original * 1.5f;
 	}
 
-	@ModifyExpressionValue(method = "hurt(Ljava/util/List;)V", at = @At(value = "CONSTANT", args = "floatValue=10.0"))
+	@ModifyExpressionValue(method = "hurt(Lnet/minecraft/server/level/ServerLevel;Ljava/util/List;)V", at = @At(value = "CONSTANT", args = "floatValue=10.0"))
 	public float progressivebosses$headDamage(float original) {
 		return DragonFeature.getDragonDefinition((EnderDragon) (Object) this)
 				.flatMap(stats -> stats.getComponent(MeleeDamageComponent.class))
@@ -264,8 +268,5 @@ public abstract class EnderDragonMixin extends Mob {
 		return original && this.getPhaseManager().getCurrentPhase().getPhase() != DragonBlastAttackPhase.getPhaseType();
 	}
 
-	@ModifyExpressionValue(method = "getHeadPartYOffset", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/enderdragon/phases/DragonPhaseInstance;isSitting()Z"))
-	public boolean progressivebosses$headPartYOffsetExplosion(boolean original) {
-		return original && this.getPhaseManager().getCurrentPhase().getPhase() != DragonBlastAttackPhase.getPhaseType();
-	}
+
 }
