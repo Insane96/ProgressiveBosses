@@ -1,4 +1,4 @@
-# Upcoming
+# 5.0.1.2
 
 ## Wither
 * Killing or summoning the Progressive Bosses' Wither now counts as a Wither for vanilla advancements ("Monsters Hunted", "Monster Hunter", "Withering Heights")
