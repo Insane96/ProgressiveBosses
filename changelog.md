@@ -1,3 +1,11 @@
+# Upcoming
+
+## Wither
+* Killing or summoning the Progressive Bosses' Wither now counts as a Wither for vanilla advancements ("Monsters Hunted", "Monster Hunter", "Withering Heights")
+* Piglins and Piglin Brutes now attack the Wither, like the vanilla one
+* Parrots now imitate the Wither
+* Bees now get out of beehives destroyed by the Wither or its skulls instead of being lost
+
 # 5.0.1.1-alpha
 
 ## Ender Dragon

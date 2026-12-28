@@ -160,7 +160,7 @@ public class WitherChargeAttackGoal extends Goal {
 						if (this.wither.canDestroyBlock(blockPos, state)
 								&& EventHooks.onEntityDestroyBlock(wither, blockPos, state) && !state.getBlock().equals(Blocks.AIR)) {
 							BlockEntity tileentity = state.hasBlockEntity() ? this.wither.level().getBlockEntity(blockPos) : null;
-							LootParams.Builder lootcontext$builder = (new LootParams.Builder((ServerLevel)this.wither.level())).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockPos)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withOptionalParameter(LootContextParams.BLOCK_ENTITY, tileentity);
+							LootParams.Builder lootcontext$builder = (new LootParams.Builder((ServerLevel)this.wither.level())).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockPos)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withOptionalParameter(LootContextParams.BLOCK_ENTITY, tileentity).withParameter(LootContextParams.THIS_ENTITY, this.wither);
 							state.getDrops(lootcontext$builder).forEach(itemStack -> addBlockDrops(blocksToDrop, itemStack, blockPos));
 							wither.level().setBlockAndUpdate(blockPos, Blocks.AIR.defaultBlockState());
 						}
@@ -191,7 +191,7 @@ public class WitherChargeAttackGoal extends Goal {
 						if (this.wither.canDestroyBlock(blockPos, state)
 								&& EventHooks.onEntityDestroyBlock(wither, blockPos, state) && !state.getBlock().equals(Blocks.AIR)) {
 							BlockEntity tileEntity = state.hasBlockEntity() ? this.wither.level().getBlockEntity(blockPos) : null;
-							LootParams.Builder lootcontext$builder = (new LootParams.Builder((ServerLevel)this.wither.level())).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockPos)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withOptionalParameter(LootContextParams.BLOCK_ENTITY, tileEntity);
+							LootParams.Builder lootcontext$builder = (new LootParams.Builder((ServerLevel)this.wither.level())).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockPos)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withOptionalParameter(LootContextParams.BLOCK_ENTITY, tileEntity).withParameter(LootContextParams.THIS_ENTITY, this.wither);
 							state.getDrops(lootcontext$builder).forEach(itemStack -> addBlockDrops(blocksToDrop, itemStack, blockPos));
 							wither.level().setBlockAndUpdate(blockPos, Blocks.AIR.defaultBlockState());
 							hasBrokenBlocks.set(true);
